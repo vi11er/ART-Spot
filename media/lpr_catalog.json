@@ -1,0 +1,1591 @@
+{
+  "countries": [
+    {
+      "id": "all",
+      "label": "🌍 Все страны",
+      "group": "regions",
+      "count": 112,
+      "types": [
+        "auto",
+        "taxi",
+        "police",
+        "diplomatic",
+        "military",
+        "moto",
+        "ev",
+        "truck",
+        "transit",
+        "trailer"
+      ]
+    },
+    {
+      "id": "ru",
+      "label": "🇷🇺 Россия",
+      "group": "regions",
+      "count": 8,
+      "types": [
+        "auto",
+        "taxi",
+        "police",
+        "diplomatic",
+        "military",
+        "moto",
+        "transit",
+        "trailer"
+      ]
+    },
+    {
+      "id": "group:cis",
+      "label": "🏳️ СНГ (все страны)",
+      "group": "regions",
+      "count": 25,
+      "types": [
+        "auto",
+        "diplomatic",
+        "military",
+        "moto",
+        "ev",
+        "truck",
+        "transit",
+        "trailer"
+      ]
+    },
+    {
+      "id": "group:arab",
+      "label": "🕌 Арабские (все страны)",
+      "group": "regions",
+      "count": 25,
+      "types": [
+        "auto",
+        "taxi",
+        "police",
+        "diplomatic",
+        "military",
+        "moto",
+        "truck",
+        "transit"
+      ]
+    },
+    {
+      "id": "us",
+      "label": "🇺🇸 США",
+      "group": "regions",
+      "count": 5,
+      "types": [
+        "auto",
+        "taxi",
+        "diplomatic",
+        "transit",
+        "trailer"
+      ]
+    },
+    {
+      "id": "group:europe",
+      "label": "🇪🇺 Европа (все страны)",
+      "group": "regions",
+      "count": 49,
+      "types": [
+        "auto",
+        "taxi",
+        "police",
+        "diplomatic",
+        "military",
+        "moto",
+        "ev",
+        "transit",
+        "trailer"
+      ]
+    },
+    {
+      "id": "by",
+      "label": "🇧🇾 Беларусь",
+      "group": "cis",
+      "count": 2,
+      "types": [
+        "auto",
+        "ev"
+      ]
+    },
+    {
+      "id": "kz",
+      "label": "🇰🇿 Казахстан",
+      "group": "cis",
+      "count": 2,
+      "types": [
+        "auto",
+        "trailer"
+      ]
+    },
+    {
+      "id": "am",
+      "label": "🇦🇲 Армения",
+      "group": "cis",
+      "count": 2,
+      "types": [
+        "auto",
+        "military"
+      ]
+    },
+    {
+      "id": "az",
+      "label": "🇦🇿 Азербайджан",
+      "group": "cis",
+      "count": 1,
+      "types": [
+        "auto"
+      ]
+    },
+    {
+      "id": "uz",
+      "label": "🇺🇿 Узбекистан",
+      "group": "cis",
+      "count": 1,
+      "types": [
+        "auto"
+      ]
+    },
+    {
+      "id": "kg",
+      "label": "🇰🇬 Кыргызстан",
+      "group": "cis",
+      "count": 7,
+      "types": [
+        "auto",
+        "diplomatic",
+        "military",
+        "ev",
+        "truck",
+        "transit",
+        "trailer"
+      ]
+    },
+    {
+      "id": "md",
+      "label": "🇲🇩 Молдова",
+      "group": "cis",
+      "count": 2,
+      "types": [
+        "auto",
+        "diplomatic"
+      ]
+    },
+    {
+      "id": "tj",
+      "label": "🇹🇯 Таджикистан",
+      "group": "cis",
+      "count": 2,
+      "types": [
+        "auto",
+        "ev"
+      ]
+    },
+    {
+      "id": "tm",
+      "label": "🇹🇲 Туркменистан",
+      "group": "cis",
+      "count": 1,
+      "types": [
+        "auto"
+      ]
+    },
+    {
+      "id": "ab",
+      "label": "Абхазия",
+      "group": "cis",
+      "count": 2,
+      "types": [
+        "auto",
+        "moto"
+      ]
+    },
+    {
+      "id": "so",
+      "label": "Южная Осетия",
+      "group": "cis",
+      "count": 1,
+      "types": [
+        "auto"
+      ]
+    },
+    {
+      "id": "dnr",
+      "label": "ДНР",
+      "group": "cis",
+      "count": 1,
+      "types": [
+        "auto"
+      ]
+    },
+    {
+      "id": "lnr",
+      "label": "ЛНР",
+      "group": "cis",
+      "count": 1,
+      "types": [
+        "auto"
+      ]
+    },
+    {
+      "id": "sa",
+      "label": "🇸🇦 Саудовская Аравия",
+      "group": "arab",
+      "count": 5,
+      "types": [
+        "auto",
+        "taxi",
+        "diplomatic",
+        "truck",
+        "transit"
+      ]
+    },
+    {
+      "id": "ae",
+      "label": "🇦🇪 ОАЭ (Дубай / Абу-Даби)",
+      "group": "arab",
+      "count": 1,
+      "types": [
+        "auto"
+      ]
+    },
+    {
+      "id": "ir",
+      "label": "🇮🇷 Иран",
+      "group": "arab",
+      "count": 5,
+      "types": [
+        "auto",
+        "police",
+        "diplomatic",
+        "military",
+        "truck"
+      ]
+    },
+    {
+      "id": "eg",
+      "label": "🇪🇬 Египет",
+      "group": "arab",
+      "count": 6,
+      "types": [
+        "auto",
+        "taxi",
+        "police",
+        "diplomatic",
+        "truck",
+        "transit"
+      ]
+    },
+    {
+      "id": "kw",
+      "label": "🇰🇼 Кувейт",
+      "group": "arab",
+      "count": 4,
+      "types": [
+        "auto",
+        "moto",
+        "truck",
+        "transit"
+      ]
+    },
+    {
+      "id": "tn",
+      "label": "🇹🇳 Тунис",
+      "group": "arab",
+      "count": 4,
+      "types": [
+        "auto",
+        "diplomatic",
+        "military",
+        "moto"
+      ]
+    },
+    {
+      "id": "de",
+      "label": "🇩🇪 Германия",
+      "group": "europe",
+      "count": 6,
+      "types": [
+        "auto",
+        "police",
+        "diplomatic",
+        "military",
+        "moto",
+        "ev"
+      ]
+    },
+    {
+      "id": "uk",
+      "label": "🇬🇧 Великобритания",
+      "group": "europe",
+      "count": 3,
+      "types": [
+        "auto",
+        "moto",
+        "ev"
+      ]
+    },
+    {
+      "id": "fr",
+      "label": "🇫🇷 Франция",
+      "group": "europe",
+      "count": 5,
+      "types": [
+        "auto",
+        "diplomatic",
+        "military",
+        "moto",
+        "transit"
+      ]
+    },
+    {
+      "id": "it",
+      "label": "🇮🇹 Италия",
+      "group": "europe",
+      "count": 5,
+      "types": [
+        "auto",
+        "police",
+        "diplomatic",
+        "moto",
+        "trailer"
+      ]
+    },
+    {
+      "id": "es",
+      "label": "🇪🇸 Испания",
+      "group": "europe",
+      "count": 5,
+      "types": [
+        "auto",
+        "taxi",
+        "moto",
+        "transit",
+        "trailer"
+      ]
+    },
+    {
+      "id": "pl",
+      "label": "🇵🇱 Польша",
+      "group": "europe",
+      "count": 5,
+      "types": [
+        "auto",
+        "police",
+        "diplomatic",
+        "ev",
+        "transit"
+      ]
+    },
+    {
+      "id": "nl",
+      "label": "🇳🇱 Нидерланды",
+      "group": "europe",
+      "count": 6,
+      "types": [
+        "auto",
+        "taxi",
+        "diplomatic",
+        "military",
+        "moto",
+        "trailer"
+      ]
+    },
+    {
+      "id": "ch",
+      "label": "🇨🇭 Швейцария",
+      "group": "europe",
+      "count": 5,
+      "types": [
+        "auto",
+        "diplomatic",
+        "military",
+        "moto",
+        "transit"
+      ]
+    },
+    {
+      "id": "eu_other",
+      "label": "🇪🇺 Европа прочие",
+      "group": "europe",
+      "count": 9,
+      "types": [
+        "auto",
+        "taxi",
+        "police",
+        "diplomatic",
+        "military",
+        "moto",
+        "ev",
+        "transit",
+        "trailer"
+      ]
+    }
+  ],
+  "plateTypes": [
+    {
+      "id": "all",
+      "label": "Все типы"
+    },
+    {
+      "id": "auto",
+      "label": "Легковой"
+    },
+    {
+      "id": "taxi",
+      "label": "Такси"
+    },
+    {
+      "id": "police",
+      "label": "Полиция"
+    },
+    {
+      "id": "diplomatic",
+      "label": "Дипломатический"
+    },
+    {
+      "id": "military",
+      "label": "Военный"
+    },
+    {
+      "id": "moto",
+      "label": "Мотоцикл"
+    },
+    {
+      "id": "ev",
+      "label": "Электро"
+    },
+    {
+      "id": "truck",
+      "label": "Грузовой"
+    },
+    {
+      "id": "transit",
+      "label": "Транзит"
+    },
+    {
+      "id": "trailer",
+      "label": "Прицеп"
+    }
+  ],
+  "plates": [
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ab/ab_auto_К849ВТABH.png",
+      "fileName": "ab_auto_К849ВТABH.png",
+      "countryId": "ab",
+      "countryLabel": "Абхазия",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "ab К849ВТ ABH Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ab/ab_moto_А406ОАABH.png",
+      "fileName": "ab_moto_А406ОАABH.png",
+      "countryId": "ab",
+      "countryLabel": "Абхазия",
+      "regionGroup": "cis",
+      "plateType": "moto",
+      "label": "ab А406ОА ABH Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ae/ae_auto_A10234.png",
+      "fileName": "ae_auto_A10234.png",
+      "countryId": "ae",
+      "countryLabel": "🇦🇪 ОАЭ (Дубай / Абу-Даби)",
+      "regionGroup": "arab",
+      "plateType": "auto",
+      "label": "ae A10234 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/am/am_auto_36SQ570.png",
+      "fileName": "am_auto_36SQ570.png",
+      "countryId": "am",
+      "countryLabel": "🇦🇲 Армения",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "am 36SQ570 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/am/am_military_1007.png",
+      "fileName": "am_military_1007.png",
+      "countryId": "am",
+      "countryLabel": "🇦🇲 Армения",
+      "regionGroup": "cis",
+      "plateType": "military",
+      "label": "am 1007 Военный"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/az/az_auto_00-HH-000.png",
+      "fileName": "az_auto_00-HH-000.png",
+      "countryId": "az",
+      "countryLabel": "🇦🇿 Азербайджан",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "az 00-HH-000 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/by/by_auto_1046EX-1.png",
+      "fileName": "by_auto_1046EX-1.png",
+      "countryId": "by",
+      "countryLabel": "🇧🇾 Беларусь",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "by 1046EX-1 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/by/by_ev_E001AA-7.png",
+      "fileName": "by_ev_E001AA-7.png",
+      "countryId": "by",
+      "countryLabel": "🇧🇾 Беларусь",
+      "regionGroup": "cis",
+      "plateType": "ev",
+      "label": "by E001AA-7 Электро"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ch/ch_auto_GR1999.png",
+      "fileName": "ch_auto_GR1999.png",
+      "countryId": "ch",
+      "countryLabel": "🇨🇭 Швейцария",
+      "regionGroup": "europe",
+      "plateType": "auto",
+      "label": "ch GR1999 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ch/ch_diplomatic_CDGE6500.png",
+      "fileName": "ch_diplomatic_CDGE6500.png",
+      "countryId": "ch",
+      "countryLabel": "🇨🇭 Швейцария",
+      "regionGroup": "europe",
+      "plateType": "diplomatic",
+      "label": "ch CDGE6500 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ch/ch_military_M1897.png",
+      "fileName": "ch_military_M1897.png",
+      "countryId": "ch",
+      "countryLabel": "🇨🇭 Швейцария",
+      "regionGroup": "europe",
+      "plateType": "military",
+      "label": "ch M1897 Военный"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ch/ch_moto_ZH129527.png",
+      "fileName": "ch_moto_ZH129527.png",
+      "countryId": "ch",
+      "countryLabel": "🇨🇭 Швейцария",
+      "regionGroup": "europe",
+      "plateType": "moto",
+      "label": "ch ZH129527 Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ch/ch_transit_ZH862125.png",
+      "fileName": "ch_transit_ZH862125.png",
+      "countryId": "ch",
+      "countryLabel": "🇨🇭 Швейцария",
+      "regionGroup": "europe",
+      "plateType": "transit",
+      "label": "ch ZH862125 Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/de/de_auto_BIER1910.png",
+      "fileName": "de_auto_BIER1910.png",
+      "countryId": "de",
+      "countryLabel": "🇩🇪 Германия",
+      "regionGroup": "europe",
+      "plateType": "auto",
+      "label": "de BIER1910 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/de/de_diplomatic_059-114.png",
+      "fileName": "de_diplomatic_059-114.png",
+      "countryId": "de",
+      "countryLabel": "🇩🇪 Германия",
+      "regionGroup": "europe",
+      "plateType": "diplomatic",
+      "label": "de 059-114 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/de/de_ev_LER0039E.png",
+      "fileName": "de_ev_LER0039E.png",
+      "countryId": "de",
+      "countryLabel": "🇩🇪 Германия",
+      "regionGroup": "europe",
+      "plateType": "ev",
+      "label": "de LER0039E Электро"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/de/de_military_Y-401664.png",
+      "fileName": "de_military_Y-401664.png",
+      "countryId": "de",
+      "countryLabel": "🇩🇪 Германия",
+      "regionGroup": "europe",
+      "plateType": "military",
+      "label": "de Y-401664 Военный"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/de/de_moto_DAHVP3.png",
+      "fileName": "de_moto_DAHVP3.png",
+      "countryId": "de",
+      "countryLabel": "🇩🇪 Германия",
+      "regionGroup": "europe",
+      "plateType": "moto",
+      "label": "de DAHVP3 Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/de/de_police_BP27-95.png",
+      "fileName": "de_police_BP27-95.png",
+      "countryId": "de",
+      "countryLabel": "🇩🇪 Германия",
+      "regionGroup": "europe",
+      "plateType": "police",
+      "label": "de BP27-95 Полиция"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/dnr/dnr_auto_B446AM.png",
+      "fileName": "dnr_auto_B446AM.png",
+      "countryId": "dnr",
+      "countryLabel": "ДНР",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "dnr B446AM Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eg/eg_auto_2594.png",
+      "fileName": "eg_auto_2594.png",
+      "countryId": "eg",
+      "countryLabel": "🇪🇬 Египет",
+      "regionGroup": "arab",
+      "plateType": "auto",
+      "label": "eg 2594 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eg/eg_diplomatic_63-259.png",
+      "fileName": "eg_diplomatic_63-259.png",
+      "countryId": "eg",
+      "countryLabel": "🇪🇬 Египет",
+      "regionGroup": "arab",
+      "plateType": "diplomatic",
+      "label": "eg 63-259 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eg/eg_police_63-2594.png",
+      "fileName": "eg_police_63-2594.png",
+      "countryId": "eg",
+      "countryLabel": "🇪🇬 Египет",
+      "regionGroup": "arab",
+      "plateType": "police",
+      "label": "eg 63-2594 Полиция"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eg/eg_taxi_2594.png",
+      "fileName": "eg_taxi_2594.png",
+      "countryId": "eg",
+      "countryLabel": "🇪🇬 Египет",
+      "regionGroup": "arab",
+      "plateType": "taxi",
+      "label": "eg 2594 Такси"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eg/eg_transit_2594.png",
+      "fileName": "eg_transit_2594.png",
+      "countryId": "eg",
+      "countryLabel": "🇪🇬 Египет",
+      "regionGroup": "arab",
+      "plateType": "transit",
+      "label": "eg 2594 Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eg/eg_truck_2594.png",
+      "fileName": "eg_truck_2594.png",
+      "countryId": "eg",
+      "countryLabel": "🇪🇬 Египет",
+      "regionGroup": "arab",
+      "plateType": "truck",
+      "label": "eg 2594 Грузовой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/es/es_auto_MMA02815.png",
+      "fileName": "es_auto_MMA02815.png",
+      "countryId": "es",
+      "countryLabel": "🇪🇸 Испания",
+      "regionGroup": "europe",
+      "plateType": "auto",
+      "label": "es MMA02815 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/es/es_moto_2865GMJ.png",
+      "fileName": "es_moto_2865GMJ.png",
+      "countryId": "es",
+      "countryLabel": "🇪🇸 Испания",
+      "regionGroup": "europe",
+      "plateType": "moto",
+      "label": "es 2865GMJ Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/es/es_taxi_2303HVN.png",
+      "fileName": "es_taxi_2303HVN.png",
+      "countryId": "es",
+      "countryLabel": "🇪🇸 Испания",
+      "regionGroup": "europe",
+      "plateType": "taxi",
+      "label": "es 2303HVN Такси"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/es/es_trailer_R0911BCH.png",
+      "fileName": "es_trailer_R0911BCH.png",
+      "countryId": "es",
+      "countryLabel": "🇪🇸 Испания",
+      "regionGroup": "europe",
+      "plateType": "trailer",
+      "label": "es R0911BCH Прицеп"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/es/es_transit_S6581BCB.png",
+      "fileName": "es_transit_S6581BCB.png",
+      "countryId": "es",
+      "countryLabel": "🇪🇸 Испания",
+      "regionGroup": "europe",
+      "plateType": "transit",
+      "label": "es S6581BCB Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eu_other/eu_other_auto_FW200B.png",
+      "fileName": "eu_other_auto_FW200B.png",
+      "countryId": "eu_other",
+      "countryLabel": "🇪🇺 Европа прочие",
+      "regionGroup": "europe",
+      "plateType": "auto",
+      "label": "eu_other FW200B Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eu_other/eu_other_diplomatic_WD-84810.png",
+      "fileName": "eu_other_diplomatic_WD-84810.png",
+      "countryId": "eu_other",
+      "countryLabel": "🇪🇺 Европа прочие",
+      "regionGroup": "europe",
+      "plateType": "diplomatic",
+      "label": "eu_other WD-84810 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eu_other/eu_other_ev_FW346W.png",
+      "fileName": "eu_other_ev_FW346W.png",
+      "countryId": "eu_other",
+      "countryLabel": "🇪🇺 Европа прочие",
+      "regionGroup": "europe",
+      "plateType": "ev",
+      "label": "eu_other FW346W Электро"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eu_other/eu_other_military_02261-25.png",
+      "fileName": "eu_other_military_02261-25.png",
+      "countryId": "eu_other",
+      "countryLabel": "🇪🇺 Европа прочие",
+      "regionGroup": "europe",
+      "plateType": "military",
+      "label": "eu_other 02261-25 Военный"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eu_other/eu_other_moto_05G7778.png",
+      "fileName": "eu_other_moto_05G7778.png",
+      "countryId": "eu_other",
+      "countryLabel": "🇪🇺 Европа прочие",
+      "regionGroup": "europe",
+      "plateType": "moto",
+      "label": "eu_other 05G7778 Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eu_other/eu_other_police_BP70795.png",
+      "fileName": "eu_other_police_BP70795.png",
+      "countryId": "eu_other",
+      "countryLabel": "🇪🇺 Европа прочие",
+      "regionGroup": "europe",
+      "plateType": "police",
+      "label": "eu_other BP70795 Полиция"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eu_other/eu_other_taxi_BD1008.png",
+      "fileName": "eu_other_taxi_BD1008.png",
+      "countryId": "eu_other",
+      "countryLabel": "🇪🇺 Европа прочие",
+      "regionGroup": "europe",
+      "plateType": "taxi",
+      "label": "eu_other BD1008 Такси"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eu_other/eu_other_trailer_L-186880.png",
+      "fileName": "eu_other_trailer_L-186880.png",
+      "countryId": "eu_other",
+      "countryLabel": "🇪🇺 Европа прочие",
+      "regionGroup": "europe",
+      "plateType": "trailer",
+      "label": "eu_other L-186880 Прицеп"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/eu_other/eu_other_transit_WA-16-AAM.png",
+      "fileName": "eu_other_transit_WA-16-AAM.png",
+      "countryId": "eu_other",
+      "countryLabel": "🇪🇺 Европа прочие",
+      "regionGroup": "europe",
+      "plateType": "transit",
+      "label": "eu_other WA-16-AAM Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/fr/fr_auto_EK-118-CM.png",
+      "fileName": "fr_auto_EK-118-CM.png",
+      "countryId": "fr",
+      "countryLabel": "🇫🇷 Франция",
+      "regionGroup": "europe",
+      "plateType": "auto",
+      "label": "fr EK-118-CM Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/fr/fr_diplomatic_431K12355.png",
+      "fileName": "fr_diplomatic_431K12355.png",
+      "countryId": "fr",
+      "countryLabel": "🇫🇷 Франция",
+      "regionGroup": "europe",
+      "plateType": "diplomatic",
+      "label": "fr 431K12355 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/fr/fr_military_60420077.png",
+      "fileName": "fr_military_60420077.png",
+      "countryId": "fr",
+      "countryLabel": "🇫🇷 Франция",
+      "regionGroup": "europe",
+      "plateType": "military",
+      "label": "fr 60420077 Военный"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/fr/fr_moto_FQ-778-KH.png",
+      "fileName": "fr_moto_FQ-778-KH.png",
+      "countryId": "fr",
+      "countryLabel": "🇫🇷 Франция",
+      "regionGroup": "europe",
+      "plateType": "moto",
+      "label": "fr FQ-778-KH Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/fr/fr_transit_WW-521-VN.png",
+      "fileName": "fr_transit_WW-521-VN.png",
+      "countryId": "fr",
+      "countryLabel": "🇫🇷 Франция",
+      "regionGroup": "europe",
+      "plateType": "transit",
+      "label": "fr WW-521-VN Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ir/ir_auto_12B36511.png",
+      "fileName": "ir_auto_12B36511.png",
+      "countryId": "ir",
+      "countryLabel": "🇮🇷 Иран",
+      "regionGroup": "arab",
+      "plateType": "auto",
+      "label": "ir 12B36511 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ir/ir_diplomatic_12D36511.png",
+      "fileName": "ir_diplomatic_12D36511.png",
+      "countryId": "ir",
+      "countryLabel": "🇮🇷 Иран",
+      "regionGroup": "arab",
+      "plateType": "diplomatic",
+      "label": "ir 12D36511 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ir/ir_military_12SH36511.png",
+      "fileName": "ir_military_12SH36511.png",
+      "countryId": "ir",
+      "countryLabel": "🇮🇷 Иран",
+      "regionGroup": "arab",
+      "plateType": "military",
+      "label": "ir 12SH36511 Военный"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ir/ir_police_12P36511.png",
+      "fileName": "ir_police_12P36511.png",
+      "countryId": "ir",
+      "countryLabel": "🇮🇷 Иран",
+      "regionGroup": "arab",
+      "plateType": "police",
+      "label": "ir 12P36511 Полиция"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ir/ir_truck_12S36511.png",
+      "fileName": "ir_truck_12S36511.png",
+      "countryId": "ir",
+      "countryLabel": "🇮🇷 Иран",
+      "regionGroup": "arab",
+      "plateType": "truck",
+      "label": "ir 12S36511 Грузовой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/it/it_auto_BE705WT.png",
+      "fileName": "it_auto_BE705WT.png",
+      "countryId": "it",
+      "countryLabel": "🇮🇹 Италия",
+      "regionGroup": "europe",
+      "plateType": "auto",
+      "label": "it BE705WT Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/it/it_diplomatic_CD0213XG.png",
+      "fileName": "it_diplomatic_CD0213XG.png",
+      "countryId": "it",
+      "countryLabel": "🇮🇹 Италия",
+      "regionGroup": "europe",
+      "plateType": "diplomatic",
+      "label": "it CD0213XG Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/it/it_moto_BB03813.png",
+      "fileName": "it_moto_BB03813.png",
+      "countryId": "it",
+      "countryLabel": "🇮🇹 Италия",
+      "regionGroup": "europe",
+      "plateType": "moto",
+      "label": "it BB03813 Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/it/it_police_YA01054.png",
+      "fileName": "it_police_YA01054.png",
+      "countryId": "it",
+      "countryLabel": "🇮🇹 Италия",
+      "regionGroup": "europe",
+      "plateType": "police",
+      "label": "it YA01054 Полиция"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/it/it_trailer_EX034JY.png",
+      "fileName": "it_trailer_EX034JY.png",
+      "countryId": "it",
+      "countryLabel": "🇮🇹 Италия",
+      "regionGroup": "europe",
+      "plateType": "trailer",
+      "label": "it EX034JY Прицеп"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kg/kg_auto_08KG410AFY.png",
+      "fileName": "kg_auto_08KG410AFY.png",
+      "countryId": "kg",
+      "countryLabel": "🇰🇬 Кыргызстан",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "kg 08KG410AFY Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kg/kg_diplomatic_D56001.png",
+      "fileName": "kg_diplomatic_D56001.png",
+      "countryId": "kg",
+      "countryLabel": "🇰🇬 Кыргызстан",
+      "regionGroup": "cis",
+      "plateType": "diplomatic",
+      "label": "kg D56001 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kg/kg_ev_01KG923ARX.png",
+      "fileName": "kg_ev_01KG923ARX.png",
+      "countryId": "kg",
+      "countryLabel": "🇰🇬 Кыргызстан",
+      "regionGroup": "cis",
+      "plateType": "ev",
+      "label": "kg 01KG923ARX Электро"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kg/kg_military_2010KM.png",
+      "fileName": "kg_military_2010KM.png",
+      "countryId": "kg",
+      "countryLabel": "🇰🇬 Кыргызстан",
+      "regionGroup": "cis",
+      "plateType": "military",
+      "label": "kg 2010KM Военный"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kg/kg_trailer_1565SCP.png",
+      "fileName": "kg_trailer_1565SCP.png",
+      "countryId": "kg",
+      "countryLabel": "🇰🇬 Кыргызстан",
+      "regionGroup": "cis",
+      "plateType": "trailer",
+      "label": "kg 1565SCP Прицеп"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kg/kg_transit_01KGR777RT.png",
+      "fileName": "kg_transit_01KGR777RT.png",
+      "countryId": "kg",
+      "countryLabel": "🇰🇬 Кыргызстан",
+      "regionGroup": "cis",
+      "plateType": "transit",
+      "label": "kg 01KGR777RT Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kg/kg_truck_08KG043AFK.png",
+      "fileName": "kg_truck_08KG043AFK.png",
+      "countryId": "kg",
+      "countryLabel": "🇰🇬 Кыргызстан",
+      "regionGroup": "cis",
+      "plateType": "truck",
+      "label": "kg 08KG043AFK Грузовой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kw/kw_auto_10-23456.png",
+      "fileName": "kw_auto_10-23456.png",
+      "countryId": "kw",
+      "countryLabel": "🇰🇼 Кувейт",
+      "regionGroup": "arab",
+      "plateType": "auto",
+      "label": "kw 10-23456 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kw/kw_moto_2103.png",
+      "fileName": "kw_moto_2103.png",
+      "countryId": "kw",
+      "countryLabel": "🇰🇼 Кувейт",
+      "regionGroup": "arab",
+      "plateType": "moto",
+      "label": "kw 2103 Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kw/kw_transit_00000.png",
+      "fileName": "kw_transit_00000.png",
+      "countryId": "kw",
+      "countryLabel": "🇰🇼 Кувейт",
+      "regionGroup": "arab",
+      "plateType": "transit",
+      "label": "kw 00000 Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kw/kw_truck_00000.png",
+      "fileName": "kw_truck_00000.png",
+      "countryId": "kw",
+      "countryLabel": "🇰🇼 Кувейт",
+      "regionGroup": "arab",
+      "plateType": "truck",
+      "label": "kw 00000 Грузовой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kz/kz_auto_E419KLM.png",
+      "fileName": "kz_auto_E419KLM.png",
+      "countryId": "kz",
+      "countryLabel": "🇰🇿 Казахстан",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "kz E419KLM Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/kz/kz_trailer_42GHA10.png",
+      "fileName": "kz_trailer_42GHA10.png",
+      "countryId": "kz",
+      "countryLabel": "🇰🇿 Казахстан",
+      "regionGroup": "cis",
+      "plateType": "trailer",
+      "label": "kz 42GHA10 Прицеп"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/lnr/lnr_auto_B910AP.png",
+      "fileName": "lnr_auto_B910AP.png",
+      "countryId": "lnr",
+      "countryLabel": "ЛНР",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "lnr B910AP Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/md/md_auto_CPS874.png",
+      "fileName": "md_auto_CPS874.png",
+      "countryId": "md",
+      "countryLabel": "🇲🇩 Молдова",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "md CPS874 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/md/md_diplomatic_CD121BF.png",
+      "fileName": "md_diplomatic_CD121BF.png",
+      "countryId": "md",
+      "countryLabel": "🇲🇩 Молдова",
+      "regionGroup": "cis",
+      "plateType": "diplomatic",
+      "label": "md CD121BF Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/nl/nl_auto_49-LF-LF.png",
+      "fileName": "nl_auto_49-LF-LF.png",
+      "countryId": "nl",
+      "countryLabel": "🇳🇱 Нидерланды",
+      "regionGroup": "europe",
+      "plateType": "auto",
+      "label": "nl 49-LF-LF Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/nl/nl_diplomatic_31-CD-06.png",
+      "fileName": "nl_diplomatic_31-CD-06.png",
+      "countryId": "nl",
+      "countryLabel": "🇳🇱 Нидерланды",
+      "regionGroup": "europe",
+      "plateType": "diplomatic",
+      "label": "nl 31-CD-06 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/nl/nl_military_LM-38-35.png",
+      "fileName": "nl_military_LM-38-35.png",
+      "countryId": "nl",
+      "countryLabel": "🇳🇱 Нидерланды",
+      "regionGroup": "europe",
+      "plateType": "military",
+      "label": "nl LM-38-35 Военный"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/nl/nl_moto_17MG-JJ.png",
+      "fileName": "nl_moto_17MG-JJ.png",
+      "countryId": "nl",
+      "countryLabel": "🇳🇱 Нидерланды",
+      "regionGroup": "europe",
+      "plateType": "moto",
+      "label": "nl 17MG-JJ Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/nl/nl_taxi_40-GRG-5.png",
+      "fileName": "nl_taxi_40-GRG-5.png",
+      "countryId": "nl",
+      "countryLabel": "🇳🇱 Нидерланды",
+      "regionGroup": "europe",
+      "plateType": "taxi",
+      "label": "nl 40-GRG-5 Такси"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/nl/nl_trailer_OT-09-BP.png",
+      "fileName": "nl_trailer_OT-09-BP.png",
+      "countryId": "nl",
+      "countryLabel": "🇳🇱 Нидерланды",
+      "regionGroup": "europe",
+      "plateType": "trailer",
+      "label": "nl OT-09-BP Прицеп"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/pl/pl_auto_PY34237.png",
+      "fileName": "pl_auto_PY34237.png",
+      "countryId": "pl",
+      "countryLabel": "🇵🇱 Польша",
+      "regionGroup": "europe",
+      "plateType": "auto",
+      "label": "pl PY34237 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/pl/pl_diplomatic_W065915.png",
+      "fileName": "pl_diplomatic_W065915.png",
+      "countryId": "pl",
+      "countryLabel": "🇵🇱 Польша",
+      "regionGroup": "europe",
+      "plateType": "diplomatic",
+      "label": "pl W065915 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/pl/pl_ev_GD978UY.png",
+      "fileName": "pl_ev_GD978UY.png",
+      "countryId": "pl",
+      "countryLabel": "🇵🇱 Польша",
+      "regionGroup": "europe",
+      "plateType": "ev",
+      "label": "pl GD978UY Электро"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/pl/pl_police_HPPE057.png",
+      "fileName": "pl_police_HPPE057.png",
+      "countryId": "pl",
+      "countryLabel": "🇵🇱 Польша",
+      "regionGroup": "europe",
+      "plateType": "police",
+      "label": "pl HPPE057 Полиция"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/pl/pl_transit_F20156.png",
+      "fileName": "pl_transit_F20156.png",
+      "countryId": "pl",
+      "countryLabel": "🇵🇱 Польша",
+      "regionGroup": "europe",
+      "plateType": "transit",
+      "label": "pl F20156 Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ru/ru_auto_У955УК98.png",
+      "fileName": "ru_auto_У955УК98.png",
+      "countryId": "ru",
+      "countryLabel": "🇷🇺 Россия",
+      "regionGroup": "russia",
+      "plateType": "auto",
+      "label": "ru У955УК98 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ru/ru_diplomatic_002CD178.png",
+      "fileName": "ru_diplomatic_002CD178.png",
+      "countryId": "ru",
+      "countryLabel": "🇷🇺 Россия",
+      "regionGroup": "russia",
+      "plateType": "diplomatic",
+      "label": "ru 002CD178 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ru/ru_military_5567АМ77.png",
+      "fileName": "ru_military_5567АМ77.png",
+      "countryId": "ru",
+      "countryLabel": "🇷🇺 Россия",
+      "regionGroup": "russia",
+      "plateType": "military",
+      "label": "ru 5567АМ77 Военный"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ru/ru_moto_4407АМ78.png",
+      "fileName": "ru_moto_4407АМ78.png",
+      "countryId": "ru",
+      "countryLabel": "🇷🇺 Россия",
+      "regionGroup": "russia",
+      "plateType": "moto",
+      "label": "ru 4407АМ78 Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ru/ru_police_О059878.png",
+      "fileName": "ru_police_О059878.png",
+      "countryId": "ru",
+      "countryLabel": "🇷🇺 Россия",
+      "regionGroup": "russia",
+      "plateType": "police",
+      "label": "ru О059878 Полиция"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ru/ru_taxi_ВЕ16678.png",
+      "fileName": "ru_taxi_ВЕ16678.png",
+      "countryId": "ru",
+      "countryLabel": "🇷🇺 Россия",
+      "regionGroup": "russia",
+      "plateType": "taxi",
+      "label": "ru ВЕ16678 Такси"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ru/ru_trailer_АН733147.png",
+      "fileName": "ru_trailer_АН733147.png",
+      "countryId": "ru",
+      "countryLabel": "🇷🇺 Россия",
+      "regionGroup": "russia",
+      "plateType": "trailer",
+      "label": "ru АН733147 Прицеп"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/ru/ru_transit_АК548276.png",
+      "fileName": "ru_transit_АК548276.png",
+      "countryId": "ru",
+      "countryLabel": "🇷🇺 Россия",
+      "regionGroup": "russia",
+      "plateType": "transit",
+      "label": "ru АК548276 Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/sa/sa_auto_9164ARA.png",
+      "fileName": "sa_auto_9164ARA.png",
+      "countryId": "sa",
+      "countryLabel": "🇸🇦 Саудовская Аравия",
+      "regionGroup": "arab",
+      "plateType": "auto",
+      "label": "sa 9164ARA Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/sa/sa_diplomatic_7356TNJ.png",
+      "fileName": "sa_diplomatic_7356TNJ.png",
+      "countryId": "sa",
+      "countryLabel": "🇸🇦 Саудовская Аравия",
+      "regionGroup": "arab",
+      "plateType": "diplomatic",
+      "label": "sa 7356TNJ Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/sa/sa_taxi_7356TNJ.png",
+      "fileName": "sa_taxi_7356TNJ.png",
+      "countryId": "sa",
+      "countryLabel": "🇸🇦 Саудовская Аравия",
+      "regionGroup": "arab",
+      "plateType": "taxi",
+      "label": "sa 7356TNJ Такси"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/sa/sa_transit_7356TNJ.png",
+      "fileName": "sa_transit_7356TNJ.png",
+      "countryId": "sa",
+      "countryLabel": "🇸🇦 Саудовская Аравия",
+      "regionGroup": "arab",
+      "plateType": "transit",
+      "label": "sa 7356TNJ Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/sa/sa_truck_7356TNJ.png",
+      "fileName": "sa_truck_7356TNJ.png",
+      "countryId": "sa",
+      "countryLabel": "🇸🇦 Саудовская Аравия",
+      "regionGroup": "arab",
+      "plateType": "truck",
+      "label": "sa 7356TNJ Грузовой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/so/so_auto_E028EE.png",
+      "fileName": "so_auto_E028EE.png",
+      "countryId": "so",
+      "countryLabel": "Южная Осетия",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "so E028EE Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/tj/tj_auto_0990XO02.png",
+      "fileName": "tj_auto_0990XO02.png",
+      "countryId": "tj",
+      "countryLabel": "🇹🇯 Таджикистан",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "tj 0990XO02 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/tj/tj_ev_4400LF01.png",
+      "fileName": "tj_ev_4400LF01.png",
+      "countryId": "tj",
+      "countryLabel": "🇹🇯 Таджикистан",
+      "regionGroup": "cis",
+      "plateType": "ev",
+      "label": "tj 4400LF01 Электро"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/tm/tm_auto_BZ6472LB.png",
+      "fileName": "tm_auto_BZ6472LB.png",
+      "countryId": "tm",
+      "countryLabel": "🇹🇲 Туркменистан",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "tm BZ6472LB Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/tn/tn_auto_131TN2180.png",
+      "fileName": "tn_auto_131TN2180.png",
+      "countryId": "tn",
+      "countryLabel": "🇹🇳 Тунис",
+      "regionGroup": "arab",
+      "plateType": "auto",
+      "label": "tn 131TN2180 Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/tn/tn_diplomatic_02-206224.png",
+      "fileName": "tn_diplomatic_02-206224.png",
+      "countryId": "tn",
+      "countryLabel": "🇹🇳 Тунис",
+      "regionGroup": "arab",
+      "plateType": "diplomatic",
+      "label": "tn 02-206224 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/tn/tn_military_21551.png",
+      "fileName": "tn_military_21551.png",
+      "countryId": "tn",
+      "countryLabel": "🇹🇳 Тунис",
+      "regionGroup": "arab",
+      "plateType": "military",
+      "label": "tn 21551 Военный"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/tn/tn_moto_M5574.png",
+      "fileName": "tn_moto_M5574.png",
+      "countryId": "tn",
+      "countryLabel": "🇹🇳 Тунис",
+      "regionGroup": "arab",
+      "plateType": "moto",
+      "label": "tn M5574 Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/uk/uk_auto_XI51FKK.png",
+      "fileName": "uk_auto_XI51FKK.png",
+      "countryId": "uk",
+      "countryLabel": "🇬🇧 Великобритания",
+      "regionGroup": "europe",
+      "plateType": "auto",
+      "label": "uk XI51FKK Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/uk/uk_ev_GD70EOO.png",
+      "fileName": "uk_ev_GD70EOO.png",
+      "countryId": "uk",
+      "countryLabel": "🇬🇧 Великобритания",
+      "regionGroup": "europe",
+      "plateType": "ev",
+      "label": "uk GD70EOO Электро"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/uk/uk_moto_KJ21HJC.png",
+      "fileName": "uk_moto_KJ21HJC.png",
+      "countryId": "uk",
+      "countryLabel": "🇬🇧 Великобритания",
+      "regionGroup": "europe",
+      "plateType": "moto",
+      "label": "uk KJ21HJC Мотоцикл"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/us/us_auto_879-XIJ.png",
+      "fileName": "us_auto_879-XIJ.png",
+      "countryId": "us",
+      "countryLabel": "🇺🇸 США",
+      "regionGroup": "usa",
+      "plateType": "auto",
+      "label": "us 879-XIJ Легковой"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/us/us_diplomatic_DL0416.png",
+      "fileName": "us_diplomatic_DL0416.png",
+      "countryId": "us",
+      "countryLabel": "🇺🇸 США",
+      "regionGroup": "usa",
+      "plateType": "diplomatic",
+      "label": "us DL0416 Дипломатический"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/us/us_taxi_11183-BB.png",
+      "fileName": "us_taxi_11183-BB.png",
+      "countryId": "us",
+      "countryLabel": "🇺🇸 США",
+      "regionGroup": "usa",
+      "plateType": "taxi",
+      "label": "us 11183-BB Такси"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/us/us_trailer_26-696.png",
+      "fileName": "us_trailer_26-696.png",
+      "countryId": "us",
+      "countryLabel": "🇺🇸 США",
+      "regionGroup": "usa",
+      "plateType": "trailer",
+      "label": "us 26-696 Прицеп"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/us/us_transit_2392-037.png",
+      "fileName": "us_transit_2392-037.png",
+      "countryId": "us",
+      "countryLabel": "🇺🇸 США",
+      "regionGroup": "usa",
+      "plateType": "transit",
+      "label": "us 2392-037 Транзит"
+    },
+    {
+      "mediaId": "",
+      "relPath": "lpr_plates/uz/uz_auto_80468SBA.png",
+      "fileName": "uz_auto_80468SBA.png",
+      "countryId": "uz",
+      "countryLabel": "🇺🇿 Узбекистан",
+      "regionGroup": "cis",
+      "plateType": "auto",
+      "label": "uz 80468SBA Легковой"
+    }
+  ]
+}

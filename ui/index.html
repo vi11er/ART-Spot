@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="darkreader-lock" />
+  <meta name="color-scheme" content="dark light" />
+  <title>ART Spot</title>
+  <link rel="shortcut icon" href="/favicon.ico?v=6" />
+  <link rel="icon" type="image/png" sizes="128x128" href="/favicon.png?v=6" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("dqalab_theme_v2");
+        if (t === "dark" || t === "violet" || t === "emerald" || t === "ocean" || t === "slate" || t === "light") {
+          document.documentElement.setAttribute("data-theme", t);
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+        if (localStorage.getItem("dqalab_newyear") === "1") {
+          document.documentElement.setAttribute("data-newyear", "1");
+        }
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css?v=7" />
+</head>
+<body>
+<canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+<div class="app-shell">
+  <!-- LEFT NAVIGATION SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <img src="/logo.png?v=3" class="brand-logo-img" alt="ART Spot" />
+      <div class="brand-meta">
+        <div class="brand-title">ART Spot</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="tab-btn active" data-tab="stand">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span>Стенд прогона</span>
+      </button>
+      <button class="tab-btn" data-tab="lpr_bbox">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+          <path d="M6 12h4"></path>
+          <path d="M14 12h4"></path>
+        </svg>
+        <span>LPR BBox</span>
+        <span id="navLprBadge" class="nav-badge" style="display:none;">0</span>
+      </button>
+      <button class="tab-btn" data-tab="rule_check">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"></path>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        <span>Правила Rule</span>
+        <span id="navRuleBadge" class="nav-badge" style="display:none;">0/6</span>
+      </button>
+      <button class="tab-btn" data-tab="logs">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="8" y1="13" x2="16" y2="13"></line>
+          <line x1="8" y1="17" x2="13" y2="17"></line>
+        </svg>
+        <span>Журнал логов</span>
+      </button>
+
+      <div class="sidebar-sep"></div>
+
+      <button id="btnCustomMediaModal" class="sidebar-action">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Свои файлы</span>
+      </button>
+      <button id="btnSettings" class="sidebar-action">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Настройки</span>
+      </button>
+    </nav>
+  </aside>
+
+  <!-- RIGHT DASHBOARD WORKSPACE -->
+  <div class="workspace">
+    <header class="dash-header">
+      <div class="dash-header-top">
+        <div class="dash-title-wrap">
+          <h1 id="pageTitle" class="page-title">Стенд прогона</h1>
+          <div class="status-pills-row">
+            <span id="camModelText" class="mono dim" style="font-size:11.5px;"></span>
+            <span id="hbText" class="dim" style="font-size:11.5px;"></span>
+            <span id="errText" style="color:var(--red); font-size:11.5px;"></span>
+            <span id="readerText" class="mono muted" style="font-size:11.5px;"></span>
+          </div>
+        </div>
+
+        <div class="cam-bar">
+          <select id="camProfileSelect" class="select select-cam" title="Сохранённые камеры">
+            <option value="">— Новая камера —</option>
+          </select>
+          <select id="camProto" class="select" style="width:78px" title="Протокол">
+            <option value="http">HTTP</option>
+            <option value="https">HTTPS</option>
+          </select>
+          <input id="camIp" class="input input-ip" placeholder="IP камеры (192.168...)" />
+          <input id="camPort" class="input input-sm" type="number" value="80" title="Порт" />
+          <input id="camUser" class="input input-user" value="admin" placeholder="Логин" />
+          <input id="camPass" class="input input-pass" type="password" placeholder="Пароль" />
+          <button id="btnConnect" class="btn btn-primary">Подключиться</button>
+          <button id="btnSaveCam" class="btn btn-icon" title="Сохранить камеру в профиль" aria-label="Сохранить камеру">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+          </button>
+          <button id="btnDelCam" class="btn btn-icon" title="Удалить выбранный профиль камеры" aria-label="Удалить профиль">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB 1 (DEFAULT): DETECTOR PRESETS & STAND CONSOLE -->
+      <section id="tab-stand" class="tab-pane active">
+        <div class="subtoolbar">
+          <div class="toolbar-group">
+            <button id="btnOpenStand2" class="btn btn-stand-launch btn-sm"><span class="dot dot-accent"></span>Окно стенда</button>
+            <label class="checkbox-lbl">
+              <input id="chkAutoOpenStand" type="checkbox" checked /> Авто-открытие
+            </label>
+            <button id="btnCopyStandUrl" class="btn btn-sm">Копировать ссылку</button>
+          </div>
+        </div>
+
+        <div class="presets-layout">
+          <!-- LEFT: CATEGORIZED DETECTOR GRID -->
+          <div class="presets-grid-wrap">
+            <div id="presetsGrid" class="presets-grid">
+              <div class="empty-box">Загрузка пресетов детекторов...</div>
+            </div>
+          </div>
+
+          <!-- RIGHT: SELECTED DETECTOR CONSOLE -->
+          <aside class="stand-console">
+            <div class="card console-card">
+              <div class="stand-hero">
+                <div class="stand-hero-top">
+                  <div class="stand-hero-meta">
+                    <div id="consoleTitle" class="hero-title">QA Стенд</div>
+                    <div id="consoleSub" class="hero-sub">ART Spot</div>
+                  </div>
+                  <span id="standPhaseBadge" class="hero-pill">Ожидание</span>
+                </div>
+                <div id="variantsWrap" class="variant-pills hero-variants"></div>
+              </div>
+
+              <div class="console-body">
+                <div id="standThumb" class="stand-thumb thumb-is-stopped">
+                  <div class="thumb-idle">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M23 7l-7 5 7 5V7z"></path>
+                      <rect x="1" y="5" width="15" height="14" rx="2.5"></rect>
+                    </svg>
+                    <span>Выберите детектор</span>
+                  </div>
+                </div>
+
+                <div class="transport-row">
+                  <button id="btnStandPlay" class="btn btn-sm">▶ Авто</button>
+                  <button id="btnStandStop" class="btn btn-sm">⏹ Стоп</button>
+                  <button id="btnStandPausePlay" class="btn btn-sm">⏸ Пауза</button>
+                  <button id="btnStandPrev" class="btn btn-sm">⏮ Пред</button>
+                  <button id="btnStandNext" class="btn btn-sm">След ⏭</button>
+                </div>
+
+                <div id="metaFileRow" class="inline-row meta-row">
+                  <span class="dim">Файл:</span>
+                  <span id="standCurFile" class="mono meta-file">—</span>
+                  <span id="standCurIndex" class="pill">0 / 0</span>
+                </div>
+
+                <div class="inline-row timing-row">
+                  <label id="wrapSlideSec" class="inline-row">
+                    <span class="dim">Показ (с):</span>
+                    <input id="inpSlideSec" type="number" step="0.5" min="0.5" value="5" class="input input-sm" />
+                  </label>
+                  <label id="wrapBlackSec" class="inline-row">
+                    <span class="dim">Пауза (с):</span>
+                    <input id="inpBlackSec" type="number" step="0.5" min="0" value="2" class="input input-sm" />
+                  </label>
+                  <label id="wrapLoopVideo" class="checkbox-lbl">
+                    <input id="chkLoopVideo" type="checkbox" checked /> Повтор видео
+                  </label>
+                  <label id="wrapShowLabel" class="checkbox-lbl" title="Не включайте при тестировании номеров — текст может мешать камере">
+                    <input id="chkShowLabel" type="checkbox" /> Подпись
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- LPR ANIMATOR CONTROLS -->
+            <div id="lprAnimatorPanel" class="lpr-panel" style="display:none;">
+              <div class="card-title" style="margin-bottom:2px; color:var(--accent);">
+                <span>🚘 Настройки номеров (LPR)</span>
+              </div>
+
+              <div class="form-row">
+                <span class="dim" style="font-size:11.5px;">Регион:</span>
+                <div id="lprRegionPills" class="variant-pills"></div>
+              </div>
+
+              <div class="inline-row" style="gap:8px; flex-wrap:wrap;">
+                <div class="form-row" style="flex:1.2; min-width:170px;">
+                  <span class="dim" style="font-size:11.5px;">Страна / выборка:</span>
+                  <select id="lprCountrySelect" class="select" style="width:100%;"></select>
+                </div>
+                <div class="form-row" style="flex:1; min-width:140px;">
+                  <span class="dim" style="font-size:11.5px;">Тип номера:</span>
+                  <select id="lprTypeSelect" class="select" style="width:100%;"></select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <span class="dim" style="font-size:11.5px;">Анимация:</span>
+                <div id="lprModePills" class="variant-pills"></div>
+              </div>
+
+              <div class="inline-row" style="flex-wrap:wrap; gap:10px;">
+                <div class="form-row">
+                  <span class="dim" style="font-size:11.5px;">Длительность:</span>
+                  <div id="lprSpeedPills" class="variant-pills"></div>
+                </div>
+                <div class="form-row">
+                  <span class="dim" style="font-size:11.5px;">Размер номера:</span>
+                  <div id="lprScalePills" class="variant-pills"></div>
+                </div>
+              </div>
+
+              <div class="inline-row" style="flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:flex-end;">
+                <div class="form-row">
+                  <span class="dim" style="font-size:11.5px;">Цвет фона:</span>
+                  <div class="inline-row" style="gap:5px; flex-wrap:wrap;">
+                    <div id="lprBackdropPills" class="variant-pills"></div>
+                    <input id="lprColorPicker" type="color" value="#ffffff" title="Выбрать любой цвет фона" style="width:30px; height:26px; padding:1px; background:var(--bg-input); border:1px solid var(--border); border-radius:6px; cursor:pointer;" />
+                  </div>
+                </div>
+                <label class="checkbox-lbl" style="margin-bottom:4px;">
+                  <input id="chkLprLoopSingle" type="checkbox" /> Зациклить текущий номер
+                </label>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 2: LPR BBOX CHECK -->
+      <section id="tab-lpr_bbox" class="tab-pane">
+        <div class="subtoolbar">
+          <div class="toolbar-group">
+            <button id="btnLprProbe" class="btn btn-sm" title="Проверить наличие LPR и версию прошивки на камере">Опросить камеру</button>
+            <button id="btnLprLaunchStand" class="btn btn-sm">▶ Номера на стенд</button>
+            <button id="btnLprTogglePoll" class="btn btn-success btn-sm" disabled>▶ Старт опроса</button>
+          </div>
+          <div class="toolbar-group">
+            <button id="btnLprSaveProof" class="btn btn-primary btn-sm" disabled>💾 Сохранить пруфы</button>
+            <button id="btnLprImportPcap" class="btn btn-sm">📂 Открыть .pcapng</button>
+            <button id="btnLprPasteJson" class="btn btn-sm">📋 JSON</button>
+            <button id="btnLprDemo" class="btn btn-sm">✨ Демо</button>
+            <button id="btnLprClear" class="btn btn-sm">Очистить</button>
+          </div>
+        </div>
+
+        <div class="check-split">
+          <!-- LEFT: ENV, 6-POINT CHECKLIST, EVENTS -->
+          <div class="check-left">
+            <div class="card check-card">
+              <div class="check-env-row">
+                <input id="lprEnvInput" class="input" style="flex:1; min-width:140px;" placeholder="Модель и прошивка камеры" />
+                <span id="lprCapBadge" class="pill">LPR: —</span>
+              </div>
+              <div class="check-sub-row">
+                <label class="checkbox-lbl">
+                  <input id="chkLprAbsent" type="checkbox" /> На камере нет детектора LPR
+                </label>
+              </div>
+            </div>
+
+            <div class="card check-card">
+              <div class="card-title" style="margin-bottom:8px;">
+                <span>Автопроверка</span>
+                <span id="lprOverallBadge" class="pill">Ожидание</span>
+              </div>
+              <div id="lprChecklist" class="chk-list"></div>
+            </div>
+
+            <div class="card check-card check-list-card">
+              <div class="card-title" style="margin-bottom:6px;">
+                <span>Пойманные сработки LPR</span>
+                <div class="inline-row" style="gap:8px;">
+                  <label class="checkbox-lbl" title="Скрыть сработки с пустыми или отсутствующими координатами">
+                    <input id="chkLprFilledOnly" type="checkbox" /> Только заполненные
+                  </label>
+                  <span id="lprEvCount" class="pill">0</span>
+                </div>
+              </div>
+              <div id="lprEventList" class="event-list">
+                <div class="empty-box" style="padding:14px;">Запустите стенд с номерами, загрузите <b>.pcapng</b> или нажмите <b>«✨ Демо»</b>.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: CANVAS, CROP, COORDS JSON -->
+          <div class="check-right">
+            <div class="card check-card">
+              <div class="card-title" style="margin-bottom:8px;">
+                <span>Визуализация BBox</span>
+                <div class="inline-row" style="gap:6px;">
+                  <span id="lprResBadge" class="pill">—</span>
+                  <button id="btnLprToggleBox" class="btn btn-sm" disabled>Скрыть рамку</button>
+                </div>
+              </div>
+              <div class="snapshot-stage">
+                <div class="canvas-wrap">
+                  <canvas id="lprSnapCanvas"></canvas>
+                  <div id="lprSnapEmpty" class="empty-inline">Выберите сработку LPR слева</div>
+                </div>
+                <div class="crop-box">
+                  <img id="lprCropImg" style="display:none;" alt="PlateImg" />
+                  <div id="lprCropEmpty" class="muted" style="padding:28px 0;">Нет PlateImg</div>
+                  <div class="dim" style="font-size:11px;">PlateImg</div>
+                  <div id="lprCropSize" class="mono" style="font-size:11.5px; margin-top:2px;">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card check-card">
+              <div class="card-title" style="margin-bottom:6px;"><span>Координаты из JSON</span></div>
+              <pre id="lprCoordsPre" class="json-view">—</pre>
+            </div>
+
+            <details class="card check-card">
+              <summary class="card-title" style="cursor:pointer; margin-bottom:0;">Полный JSON события</summary>
+              <pre id="lprRawJson" class="json-view" style="margin-top:8px;">{}</pre>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: RULE CHECK -->
+      <section id="tab-rule_check" class="tab-pane">
+        <div class="subtoolbar">
+          <div class="toolbar-group">
+            <button id="btnRuleProbe" class="btn btn-sm" title="Проверить наличие 6 детекторов и активных зон на камере">Опросить камеру</button>
+            <button id="btnRuleTogglePoll" class="btn btn-success btn-sm" disabled>▶ Старт опроса</button>
+          </div>
+          <div class="toolbar-group">
+            <button id="btnRuleSaveProof" class="btn btn-primary btn-sm">💾 Сохранить пруфы</button>
+            <button id="btnRuleImportPcap" class="btn btn-sm">📂 Загрузить .pcapng</button>
+            <button id="btnRulePasteJson" class="btn btn-sm">📋 JSON</button>
+            <button id="btnRuleDemo" class="btn btn-sm">✨ Демо</button>
+            <button id="btnRuleClear" class="btn btn-sm">Сброс</button>
+          </div>
+        </div>
+
+        <div class="check-split-rules">
+          <!-- LEFT: ENV, 6-DETECTOR MATRIX -->
+          <div class="check-left">
+            <div class="card check-card">
+              <div class="check-env-row">
+                <input id="ruleEnvInput" class="input" style="flex:1; min-width:140px;" placeholder="Модель и прошивка камеры" />
+                <span id="ruleOverallBadge" class="pill">0 / 6</span>
+              </div>
+            </div>
+
+            <div class="card check-card" style="padding:0; overflow:hidden;">
+              <div class="rule-matrix-wrap">
+                <table class="rule-matrix-table">
+                  <thead>
+                    <tr>
+                      <th>Детектор</th>
+                      <th style="width:92px;">На камере</th>
+                      <th style="width:70px;">Зоны</th>
+                      <th style="width:78px;">rule</th>
+                      <th style="width:152px;">Статус</th>
+                      <th style="width:74px;">Стенд</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ruleMatrixBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: SELECTED DETECTOR EVENTS & HIGHLIGHTED JSON -->
+          <div class="check-right">
+            <div class="card check-card">
+              <div class="card-title" style="margin-bottom:6px;">
+                <span id="ruleDetailTitle">Выберите детектор слева</span>
+                <div id="ruleDetailBadges" class="inline-row" style="gap:5px;"></div>
+              </div>
+              <div id="ruleDetailHint" class="dim" style="font-size:11.5px;">Нажмите «Опросить камеру», загрузите <b>.pcapng</b> или нажмите <b>«✨ Демо»</b>.</div>
+            </div>
+
+            <div class="card check-card check-list-card">
+              <div class="card-title" style="margin-bottom:6px;">
+                <span>События детектора</span>
+                <div class="inline-row" style="gap:8px;">
+                  <label class="checkbox-lbl" title="Показывать только события, в которых заполнено поле rule">
+                    <input id="chkRuleFilledOnly" type="checkbox" /> Только заполненные
+                  </label>
+                  <span id="ruleEvCount" class="pill">0</span>
+                </div>
+              </div>
+              <div id="ruleEventList" class="event-list">
+                <div class="empty-box" style="padding:14px;">События появятся после сработки или загрузки .pcapng.</div>
+              </div>
+            </div>
+
+            <div class="card check-card">
+              <div class="card-title" style="margin-bottom:6px;"><span>JSON события (подсветка rule)</span></div>
+              <pre id="ruleRawJson" class="json-view">{}</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: UTILITY LOGS -->
+      <section id="tab-logs" class="tab-pane">
+        <div class="card check-card log-toolbar-card">
+          <div class="log-toolbar">
+            <select id="logLevelFilter" class="select select-sm" style="width:130px;">
+              <option value="ALL">Все уровни</option>
+              <option value="INFO">INFO</option>
+              <option value="WARN">WARN</option>
+              <option value="ERROR">ERROR</option>
+            </select>
+            <input id="logSearchInput" type="text" class="input input-sm" placeholder="Поиск по модулю или тексту..." style="flex:1; min-width:180px;" />
+            <label class="checkbox-lbl">
+              <input id="chkLogAutoRefresh" type="checkbox" checked /> Автообновление
+            </label>
+            <button id="btnLogsRefresh" type="button" class="btn btn-sm">Обновить</button>
+            <button id="btnLogsDownload" type="button" class="btn btn-sm btn-primary">Скачать .log</button>
+            <button id="btnLogsClear" type="button" class="btn btn-sm">Очистить</button>
+          </div>
+          <div class="dim" style="font-size:11.5px; margin-top:6px;">
+            Файл лога: <span id="logFilePathLabel" class="mono">—</span> · Записей в буфере: <span id="logTotalBadge">0</span>
+          </div>
+        </div>
+
+        <div class="card check-card" style="padding:0; overflow:hidden; flex:1; min-height:340px;">
+          <div class="log-table-wrap">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th style="width:158px;">Время</th>
+                  <th style="width:74px;">Уровень</th>
+                  <th style="width:120px;">Модуль</th>
+                  <th>Сообщение</th>
+                </tr>
+              </thead>
+              <tbody id="logTableBody">
+                <tr><td colspan="4" class="dim" style="padding:16px; text-align:center;">Загрузка журнала...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- MODAL: CUSTOM FILES & DETECTORS -->
+<div id="modalCustomFiles" class="modal-backdrop">
+  <div class="modal modal-wide">
+    <div class="modal-head">
+      <span>Свои файлы и детекторы</span>
+      <button class="btn btn-sm" onclick="closeModal('modalCustomFiles')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab-btn active" data-ctab="custom-add-variant">Добавить к детектору</button>
+        <button type="button" class="modal-tab-btn" data-ctab="custom-new-detector">Новый детектор</button>
+        <button type="button" class="modal-tab-btn" data-ctab="custom-folders">Папки напрямую</button>
+      </div>
+
+      <!-- TAB 1: ADD VARIANT TO EXISTING DETECTOR -->
+      <div id="ctab-custom-add-variant" class="modal-tab-pane active">
+        <div class="form-row">
+          <label class="form-label">Детектор</label>
+          <select id="cvPresetSelect" class="select"></select>
+        </div>
+        <div class="inline-row" style="gap:8px; flex-wrap:wrap;">
+          <button id="btnCvPickFiles" type="button" class="btn btn-sm">+ Файлы (видео/фото/аудио)</button>
+          <button id="btnCvPickFolder" type="button" class="btn btn-sm">+ Папка</button>
+          <span id="cvPickedSummary" class="picked-summary dim">Ничего не выбрано</span>
+        </div>
+        <div class="inline-row" style="gap:8px; align-items:flex-end;">
+          <div class="form-row" style="flex:1;">
+            <label class="form-label">Название варианта</label>
+            <input id="cvLabelInput" class="input" placeholder="Например: Ночной двор" />
+          </div>
+          <button id="btnCvAdd" type="button" class="btn btn-primary">Добавить</button>
+        </div>
+        <div class="form-row" style="margin-top:4px;">
+          <label class="form-label">Добавленные варианты</label>
+          <div id="cvExistingList" class="custom-item-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CREATE NEW DETECTOR -->
+      <div id="ctab-custom-new-detector" class="modal-tab-pane">
+        <div class="inline-row" style="gap:8px; flex-wrap:wrap;">
+          <div class="form-row" style="flex:2; min-width:190px;">
+            <label class="form-label">Название</label>
+            <input id="cpTitleInput" class="input" placeholder="Например: Парковка тест" />
+          </div>
+          <div class="form-row" style="flex:1; min-width:110px;">
+            <label class="form-label">Код</label>
+            <input id="cpCodeInput" class="input mono" placeholder="CUSTOM" maxlength="16" />
+          </div>
+        </div>
+        <div class="inline-row" style="gap:8px; flex-wrap:wrap;">
+          <div class="form-row" style="flex:1; min-width:150px;">
+            <label class="form-label">Раздел</label>
+            <select id="cpCategorySelect" class="select">
+              <option value="detectors">Детекторы</option>
+              <option value="extra">Атрибуты</option>
+            </select>
+          </div>
+          <div class="form-row" style="flex:1; min-width:150px;">
+            <label class="form-label">Тип</label>
+            <select id="cpKindSelect" class="select">
+              <option value="video">Видео</option>
+              <option value="slideshow">Слайд-шоу (фото)</option>
+              <option value="audio">Аудио</option>
+            </select>
+          </div>
+        </div>
+        <label class="checkbox-lbl">
+          <input id="cpPlayAudio" type="checkbox" /> Воспроизводить звук видео
+        </label>
+        <div class="inline-row" style="gap:8px; flex-wrap:wrap;">
+          <button id="btnCpPickFiles" type="button" class="btn btn-sm">+ Файлы</button>
+          <button id="btnCpPickFolder" type="button" class="btn btn-sm">+ Папка</button>
+          <span id="cpPickedSummary" class="picked-summary dim">Ничего не выбрано</span>
+        </div>
+        <div class="inline-row" style="justify-content:flex-end;">
+          <button id="btnCpCreate" type="button" class="btn btn-primary">Создать детектор</button>
+        </div>
+        <div class="form-row" style="margin-top:4px;">
+          <label class="form-label">Мои детекторы</label>
+          <div id="cpExistingList" class="custom-item-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: DIRECT FOLDERS -->
+      <div id="ctab-custom-folders" class="modal-tab-pane">
+        <div class="toolbar-group">
+          <button id="btnAddMediaRoot" class="btn btn-primary btn-sm">+ Выбрать папку</button>
+          <button id="btnRescanMedia" class="btn btn-sm">↻ Обновить</button>
+        </div>
+        <div id="rootsList" class="roots-list"></div>
+        <div id="folderTree" class="folder-tree">
+          <div class="empty-box" style="margin:6px;">Пользовательские папки ещё не добавлены.</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modalCustomFiles')">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PASTE JSON -->
+<div id="modalPasteJson" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>Вставить JSON ответа /API/Event/Check</span>
+      <button class="btn btn-sm" onclick="closeModal('modalPasteJson')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="dim">Вставьте JSON из Postman или Wireshark — утилита декодирует картинки, проверит координаты BBox и поля <code>rule</code>.</div>
+      <textarea id="pasteJsonTextarea" class="textarea mono" rows="12" placeholder='{"result":"success","data":{...}}'></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modalPasteJson')">Отмена</button>
+      <button id="btnPasteJsonSubmit" class="btn btn-primary">Разобрать</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SETTINGS & SHARING -->
+<div id="modalSettings" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>Настройки</span>
+      <button class="btn btn-sm" onclick="closeModal('modalSettings')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="card" style="padding:11px 13px;">
+        <div class="card-title" style="margin-bottom:8px;">Тема оформления</div>
+        <div class="theme-picker-grid" role="group" aria-label="Выбор темы оформления">
+          <button type="button" class="theme-opt active" data-theme-set="dark">
+            <span class="theme-preview">
+              <span style="background:#121212"></span>
+              <span style="background:#1e1e1e"></span>
+              <span style="background:#9d8df1"></span>
+            </span>
+            <span class="theme-opt-meta">
+              <span class="theme-opt-name">Тёмная</span>
+              <span class="theme-opt-sub">Основная</span>
+            </span>
+          </button>
+          <button type="button" class="theme-opt" data-theme-set="light">
+            <span class="theme-preview">
+              <span style="background:#f3f4f6"></span>
+              <span style="background:#ffffff"></span>
+              <span style="background:#9484ec"></span>
+            </span>
+            <span class="theme-opt-meta">
+              <span class="theme-opt-name">Светлая</span>
+              <span class="theme-opt-sub">Простая</span>
+            </span>
+          </button>
+          <button type="button" class="theme-opt" data-theme-set="violet">
+            <span class="theme-preview">
+              <span style="background:#14151c"></span>
+              <span style="background:#1d1f2a"></span>
+              <span style="background:#9d8df1"></span>
+            </span>
+            <span class="theme-opt-meta">
+              <span class="theme-opt-name">Фиолетовая</span>
+              <span class="theme-opt-sub">Графит</span>
+            </span>
+          </button>
+          <button type="button" class="theme-opt" data-theme-set="emerald">
+            <span class="theme-preview">
+              <span style="background:#101413"></span>
+              <span style="background:#171d1c"></span>
+              <span style="background:#38c28a"></span>
+            </span>
+            <span class="theme-opt-meta">
+              <span class="theme-opt-name">Изумрудная</span>
+              <span class="theme-opt-sub">Мятный графит</span>
+            </span>
+          </button>
+          <button type="button" class="theme-opt" data-theme-set="ocean">
+            <span class="theme-preview">
+              <span style="background:#10151d"></span>
+              <span style="background:#18202c"></span>
+              <span style="background:#38a8f5"></span>
+            </span>
+            <span class="theme-opt-meta">
+              <span class="theme-opt-name">Океан</span>
+              <span class="theme-opt-sub">Голубой акцент</span>
+            </span>
+          </button>
+          <button type="button" class="theme-opt" data-theme-set="slate">
+            <span class="theme-preview">
+              <span style="background:#1a202b"></span>
+              <span style="background:#252d3c"></span>
+              <span style="background:#94a3b8"></span>
+            </span>
+            <span class="theme-opt-meta">
+              <span class="theme-opt-name">Сланец</span>
+              <span class="theme-opt-sub">Монохромный</span>
+            </span>
+          </button>
+        </div>
+        <div class="winter-toggle-row">
+          <div class="winter-toggle-meta">
+            <span class="winter-toggle-title">❄ Новогодний режим</span>
+            <span class="winter-toggle-sub">Лёгкий снег и зимний логотип поверх любой темы</span>
+          </div>
+          <label class="switch">
+            <input id="chkNewYearMode" type="checkbox" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Папка сохранения пруфов</label>
+        <div class="inline-row">
+          <input id="setProofsDir" class="input mono" style="flex:1;" />
+          <button id="btnPickProofs" class="btn btn-sm">Выбрать...</button>
+          <button id="btnOpenProofsDir" class="btn btn-sm">Открыть</button>
+        </div>
+      </div>
+
+      <div class="inline-row" style="gap:14px; flex-wrap:wrap;">
+        <div class="form-row" style="flex:1; min-width:180px;">
+          <label class="form-label">Интервал опроса Event/Check (мс)</label>
+          <input id="setPollMs" type="number" min="250" max="15000" step="100" class="input" />
+        </div>
+        <div class="form-row" style="flex:1; min-width:220px;">
+          <label class="form-label">Режим подписки Event/Check</label>
+          <select id="setSubMode" class="select">
+            <option value="extended">Расширенный (eventAiPushPic) — рекомендуется</option>
+            <option value="standard">Стандартный (data: {})</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Профили камер (обмен с коллегами)</div>
+        <div class="inline-row" style="flex-wrap:wrap; gap:8px;">
+          <button id="btnExportCamsNoPw" class="btn btn-sm">⬇ Экспорт камер (без паролей)</button>
+          <button id="btnExportCamsWithPw" class="btn btn-sm">⬇ Экспорт камер (с паролями)</button>
+          <button id="btnImportCams" class="btn btn-sm">⬆ Импорт камер из JSON</button>
+          <input id="fileImportCams" type="file" accept=".json" style="display:none;" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Передача утилиты коллегам</div>
+        <div class="dim" style="font-size:12px;">
+          Личные настройки хранятся отдельно:<br/>
+          <span id="cfgPathLabel" class="mono" style="color:var(--cyan);"></span><br/>
+          Скопируйте папку программы и запустите <code>start.bat</code>.
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modalSettings')">Закрыть</button>
+      <button id="btnSaveSettings" class="btn btn-primary">Сохранить настройки</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<script src="/app.js?v=8"></script>
+</body>
+</html>

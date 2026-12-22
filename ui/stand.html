@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="darkreader-lock" />
+  <title>ART Spot — Стенд</title>
+  <link rel="shortcut icon" href="/favicon.ico?v=6" />
+  <link rel="icon" type="image/png" sizes="128x128" href="/favicon.png?v=6" />
+  <style>
+    :root {
+      --anim-dur: 5s;
+      --plate-scale: 1;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: #ffffff;
+      font-family: "Segoe UI", sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    body.hide-cursor { cursor: none; }
+
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .stage.bg-road {
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(45, 55, 72, 0.45) 0%, rgba(12, 16, 22, 0.95) 68%, #050709 100%),
+        linear-gradient(180deg, #0b1017 0%, #1b222d 42%, #13171f 100%);
+    }
+
+    #stageImg, #stageVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+
+    /* LPR Animator Container */
+    .lpr-stage {
+      display: none;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      perspective: 950px;
+    }
+
+    .lpr-plate-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity, filter;
+    }
+
+    .lpr-plate-img {
+      max-width: 62vw;
+      max-height: 44vh;
+      background: transparent;
+      border-radius: 0;
+      display: none;
+    }
+
+    /* Night headlight halos */
+    .lpr-headlight {
+      display: none;
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,252,235,0.95) 0%, rgba(255,245,200,0.45) 28%, rgba(255,240,180,0) 70%);
+      pointer-events: none;
+      filter: blur(4px);
+    }
+    .lpr-headlight.left { right: calc(100% + 26px); }
+    .lpr-headlight.right { left: calc(100% + 26px); }
+    .lpr-stage.night-mode .lpr-headlight { display: block; }
+    .lpr-stage.night-mode .lpr-plate-img {
+      filter: brightness(0.95) contrast(1.12);
+      box-shadow: 0 0 36px rgba(255, 250, 220, 0.35);
+    }
+
+    /* Animations (KT Visual style: dead center, smooth linear scale, zero downward drift) */
+    @keyframes lprApproach {
+      0%   { transform: scale(calc(0.28 * var(--plate-scale))); opacity: 1; }
+      100% { transform: scale(calc(1.55 * var(--plate-scale))); opacity: 1; }
+    }
+
+    @keyframes lprSnake {
+      0%   { transform: translate3d(-26vw, -20vh, 0) scale(calc(0.75 * var(--plate-scale))); }
+      25%  { transform: translate3d(26vw, -16vh, 0) scale(calc(0.86 * var(--plate-scale))); }
+      50%  { transform: translate3d(-26vw, 4vh, 0) scale(calc(0.96 * var(--plate-scale))); }
+      75%  { transform: translate3d(26vw, 18vh, 0) scale(calc(1.04 * var(--plate-scale))); }
+      100% { transform: translate3d(0, 0, 0) scale(calc(1.0 * var(--plate-scale))); }
+    }
+
+    @keyframes lprRotate {
+      0%   { transform: rotate(-22deg) scale(calc(0.72 * var(--plate-scale))); }
+      30%  { transform: rotate(0deg) scale(calc(1.0 * var(--plate-scale))); }
+      65%  { transform: rotate(22deg) scale(calc(1.0 * var(--plate-scale))); }
+      100% { transform: rotate(0deg) scale(calc(0.92 * var(--plate-scale))); }
+    }
+
+    @keyframes lprBarrierStop {
+      0%   { transform: scale(calc(0.28 * var(--plate-scale))); opacity: 1; }
+      30%  { transform: scale(calc(0.95 * var(--plate-scale))); opacity: 1; }
+      80%  { transform: scale(calc(0.95 * var(--plate-scale))); opacity: 1; }
+      100% { transform: scale(calc(1.45 * var(--plate-scale))); opacity: 1; }
+    }
+
+    @keyframes lprDriveLR {
+      0%   { transform: translate3d(-44vw, 0, 0) scale(calc(0.65 * var(--plate-scale))); opacity: 1; }
+      50%  { transform: translate3d(0, 0, 0) scale(calc(1.02 * var(--plate-scale))); opacity: 1; }
+      100% { transform: translate3d(44vw, 0, 0) scale(calc(0.72 * var(--plate-scale))); opacity: 1; }
+    }
+
+    @keyframes lprDriveRL {
+      0%   { transform: translate3d(44vw, 0, 0) scale(calc(0.65 * var(--plate-scale))); opacity: 1; }
+      50%  { transform: translate3d(0, 0, 0) scale(calc(1.02 * var(--plate-scale))); opacity: 1; }
+      100% { transform: translate3d(-44vw, 0, 0) scale(calc(0.72 * var(--plate-scale))); opacity: 1; }
+    }
+
+    @keyframes lprAngleApproach {
+      0%   { transform: rotateY(-22deg) rotateX(6deg) scale(calc(0.28 * var(--plate-scale))); opacity: 1; }
+      100% { transform: rotateY(0deg) rotateX(0deg) scale(calc(1.45 * var(--plate-scale))); opacity: 1; }
+    }
+
+    .anim-approach       { animation: lprApproach var(--anim-dur) linear forwards; }
+    .anim-snake          { animation: lprSnake var(--anim-dur) ease-in-out forwards; }
+    .anim-rotate         { animation: lprRotate var(--anim-dur) ease-in-out forwards; }
+    .anim-barrier_stop   { animation: lprBarrierStop var(--anim-dur) ease-in-out forwards; }
+    .anim-drive_lr       { animation: lprDriveLR var(--anim-dur) linear forwards; }
+    .anim-drive_rl       { animation: lprDriveRL var(--anim-dur) linear forwards; }
+    .anim-angle_approach { animation: lprAngleApproach var(--anim-dur) linear forwards; }
+    .anim-night_glow     { animation: lprApproach var(--anim-dur) linear forwards; }
+    .anim-static         { transform: scale(var(--plate-scale)); }
+
+    .audio-card {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 36px 52px;
+      border: 1px solid #262e3d;
+      border-radius: 16px;
+      background: #0b0e14;
+      text-align: center;
+    }
+    .audio-icon { font-size: 64px; }
+    .audio-title { font-size: 24px; font-weight: 600; color: #e2e8f0; }
+
+    .idle-hint {
+      text-align: center;
+      color: #64748b;
+      font-size: 16px;
+      line-height: 1.6;
+      max-width: 540px;
+      padding: 20px;
+    }
+
+    .overlay-label {
+      display: none;
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .hud {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 20;
+    }
+    body.show-hud .hud { opacity: 1; }
+
+    .hud-btn {
+      background: rgba(15, 23, 42, 0.86);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hud-btn:hover { background: rgba(37, 99, 235, 0.9); }
+
+    .audio-unlock {
+      display: none;
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 30;
+    }
+  </style>
+</head>
+<body class="show-hud">
+  <div id="stageRoot" class="stage">
+    <img id="stageImg" alt="" />
+    <video id="stageVideo" playsinline muted></video>
+
+    <div id="lprStage" class="lpr-stage">
+      <div id="lprPlateWrap" class="lpr-plate-wrap">
+        <div class="lpr-headlight left"></div>
+        <img id="lprPlateImg" class="lpr-plate-img" alt="" />
+        <div class="lpr-headlight right"></div>
+      </div>
+    </div>
+
+    <div id="audioCard" class="audio-card">
+      <div class="audio-icon">🔊</div>
+      <div id="audioTitle" class="audio-title">Воспроизведение звука</div>
+      <audio id="stageAudio"></audio>
+    </div>
+
+    <div id="idleHint" class="idle-hint">
+      <strong>Окно стенда готово</strong><br/>
+      Перетащите это окно на второй монитор перед камерой и нажмите <b>F</b> (или кнопку <b>На весь экран</b>).<br/><br/>
+      Управление: <code>←</code> / <code>→</code> переключить · <code>Пробел</code> пауза · <code>B</code> чёрный экран · <code>F</code> полный экран
+    </div>
+  </div>
+
+  <div id="overlayLabel" class="overlay-label"></div>
+
+  <div class="hud">
+    <button id="btnFs" class="hud-btn">⛶ На весь экран (F)</button>
+  </div>
+
+  <button id="btnUnlockAudio" class="audio-unlock">🔊 Разрешить звук в этом окне</button>
+
+  <script src="/stand.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+# Build output. The three WebView2 dependencies ship with the source under lib\.
+*.exe
+*.dll
+!/lib/Microsoft.Web.WebView2.Core.dll
+!/lib/Microsoft.Web.WebView2.WinForms.dll
+!/lib/WebView2Loader.dll
+*.pdb
+*.lnk
+bin/
+obj/
+
+# Local profiles and diagnostics
+/portable.flag
+/data/
+config.json*
+webview2/
+*.WebView2/
+logs/
+*.log
+.env
+.env.*
+*.pfx
+*.key
+
+# Camera captures and exported evidence
+*.pcap
+*.pcapng
+proofs/
+LPR_BBox_*/
+Rule_Check_*/
+????-??-??_??-??-??_*/
+
+# Editor and Windows metadata
+.vs/
+.idea/
+*.suo
+*.user
+Thumbs.db
+Desktop.ini
