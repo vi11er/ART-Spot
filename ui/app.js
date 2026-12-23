@@ -79,12 +79,30 @@
     expandedFolders: {},
     standState: { Mode: "idle", CurrentIndex: -1, TotalItems: 0 },
     standItems: [],
-    standWin: null
+    standWin: null,
+    sessionId: "default",
+    isRemoteClient: (location.hostname !== "127.0.0.1" && location.hostname !== "localhost")
   };
 
-  const standChannel = (typeof BroadcastChannel !== "undefined")
+  let standChannel = (typeof BroadcastChannel !== "undefined")
     ? new BroadcastChannel("detector_qa_lab_stand")
     : null;
+
+  function getStandUrl() {
+    if (state.sessionId && state.sessionId !== "default") {
+      return window.location.origin + "/stand?sid=" + encodeURIComponent(state.sessionId);
+    }
+    return window.location.origin + "/stand";
+  }
+
+  function updateStandChannel() {
+    if (typeof BroadcastChannel === "undefined") return;
+    const chName = (state.sessionId && state.sessionId !== "default")
+      ? ("detector_qa_lab_stand_" + state.sessionId)
+      : "detector_qa_lab_stand";
+    try { if (standChannel) standChannel.close(); } catch (_) {}
+    standChannel = new BroadcastChannel(chName);
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -1417,13 +1435,13 @@
   });
 
   function openStandWindow() {
-    const url = window.location.origin + "/stand";
+    const url = getStandUrl();
     state.standWin = window.open(url, "ARTSpotStand", "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no");
   }
   if ($("btnOpenStand")) $("btnOpenStand").onclick = openStandWindow;
   if ($("btnOpenStand2")) $("btnOpenStand2").onclick = openStandWindow;
   $("btnCopyStandUrl").onclick = () => {
-    copyText(window.location.origin + "/stand");
+    copyText(getStandUrl());
     toast("Ссылка /stand скопирована", "ok");
   };
 
@@ -1660,7 +1678,94 @@
     }
   }
 
+  let remotePcapInput = null;
+  function pickRemotePcapFiles(targetTab) {
+    if (!remotePcapInput) {
+      remotePcapInput = document.createElement("input");
+      remotePcapInput.type = "file";
+      remotePcapInput.accept = ".pcapng,.pcap";
+      remotePcapInput.multiple = true;
+      remotePcapInput.style.display = "none";
+      document.body.appendChild(remotePcapInput);
+    }
+    remotePcapInput.value = "";
+    remotePcapInput.onchange = async () => {
+      const files = Array.from(remotePcapInput.files || []);
+      if (files.length === 0) return;
+      toast("Загружаю и разбираю .pcapng (" + files.length + ")...", "ok");
+      let totalFiles = 0;
+      let totalPayloads = 0;
+      let totalEvents = 0;
+      let usedTshark = false;
+      const errors = [];
+      for (const file of files) {
+        try {
+          const resp = await fetch("/api/pcap/upload?name=" + encodeURIComponent(file.name), {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: file
+          });
+          const text = await resp.text();
+          let res = {};
+          try { res = text ? JSON.parse(text) : {}; } catch (_) { res = {}; }
+          if (!resp.ok) {
+            throw new Error(res.error || ("HTTP " + resp.status));
+          }
+          totalFiles += (res.filesProcessed || 1);
+          totalPayloads += (res.payloadsFound || 0);
+          totalEvents += (res.eventsAdded || 0);
+          if (res.tsharkUsed) usedTshark = true;
+          if (res.events && res.events.length > 0) {
+            res.events.forEach(upsertEventInMemory);
+          }
+          if (res.errors && res.errors.length > 0) {
+            res.errors.forEach((er) => errors.push(er));
+          }
+        } catch (err) {
+          errors.push(file.name + ": " + err.message);
+        }
+      }
+      autoSelectLatestEvents(targetTab);
+      renderCheckSuites();
+      const mode = usedTshark ? "tshark" : "scan";
+      toast("Файлов: " + totalFiles + ", HTTP-ответов: " + totalPayloads + ", событий: " + totalEvents + " (" + mode + ")", totalEvents > 0 ? "ok" : "err");
+      if (errors.length > 0) toast(errors[0], "err");
+    };
+    remotePcapInput.click();
+  }
+
+  async function downloadProofZip(url, payload, fallbackName) {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+    if (!resp.ok) {
+      let msg = "HTTP " + resp.status;
+      try {
+        const d = await resp.json();
+        if (d && d.error) msg = d.error;
+      } catch (_) {}
+      throw new Error(msg);
+    }
+    const fileName = resp.headers.get("X-Proof-Filename") || fallbackName || "ART_Spot_Proof.zip";
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = objUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+    toast("Архив пруфов скачан: " + fileName, "ok");
+  }
+
   async function importPcapDialog(targetTab) {
+    if (state.isRemoteClient) {
+      pickRemotePcapFiles(targetTab);
+      return;
+    }
     try {
       const pick = await api("/api/dialog/files", {
         method: "POST",
@@ -2315,14 +2420,19 @@
     if ($("btnLprSaveProof")) {
       $("btnLprSaveProof").onclick = async () => {
         if (!suiteState.selectedLprId) return;
+        const payload = {
+          eventId: suiteState.selectedLprId,
+          modelInfo: getEnvLabel("lprEnvInput")
+        };
         try {
+          if (state.isRemoteClient) {
+            await downloadProofZip("/api/checks/lpr/download-proof", payload, "LPR_BBox_Proof.zip");
+            return;
+          }
           const res = await api("/api/checks/lpr/save-proof", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              eventId: suiteState.selectedLprId,
-              modelInfo: getEnvLabel("lprEnvInput")
-            })
+            body: JSON.stringify(payload)
           });
           toast("Пруфы LPR сохранены", "ok", "Открыть папку", () => openFolder(res.path));
         } catch (e) {
@@ -2347,14 +2457,19 @@
             });
             if (r.sampleEv && r.sampleEv.Id) eventIds.push(r.sampleEv.Id);
           });
+          const payload = {
+            modelInfo: getEnvLabel("ruleEnvInput"),
+            rows: rows,
+            eventIds: eventIds
+          };
+          if (state.isRemoteClient) {
+            await downloadProofZip("/api/checks/rules/download-proof", payload, "Rule_Check_Proof.zip");
+            return;
+          }
           const res = await api("/api/checks/rules/save-proof", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              modelInfo: getEnvLabel("ruleEnvInput"),
-              rows: rows,
-              eventIds: eventIds
-            })
+            body: JSON.stringify(payload)
           });
           toast("Пруфы Rule сохранены", "ok", "Открыть папку", () => openFolder(res.path));
         } catch (e) {
@@ -2365,7 +2480,14 @@
   }
 
   async function bootstrap() {
-    if ($("standUrlBadge")) $("standUrlBadge").textContent = window.location.origin + "/stand";
+    let srvInfo = null;
+    try { srvInfo = await api("/api/server/info"); } catch (_) {}
+    if (srvInfo) {
+      state.sessionId = srvInfo.sessionId || "default";
+      state.isRemoteClient = !!srvInfo.isRemoteClient;
+    }
+    updateStandChannel();
+    if ($("standUrlBadge")) $("standUrlBadge").textContent = getStandUrl();
 
     const [cfgRes, stRes, evRes, diagRes, presetsRes, lprCatRes, mediaRes, standRes] = await Promise.all([
       api("/api/config"),

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -17,8 +18,10 @@ namespace DetectorQALab
         private readonly string _bundledMediaDir;
         private readonly ConfigStore _configStore;
         private readonly MediaLibrary _mediaLibrary;
-        private readonly RaysharpClient _camera;
-        private readonly CheckSuiteService _checkSuite;
+        private readonly object _sessionsLock = new object();
+        private readonly Dictionary<string, ClientSession> _sessions = new Dictionary<string, ClientSession>(StringComparer.OrdinalIgnoreCase);
+        private readonly ClientSession _defaultSession;
+        private DateTime _lastReapUtc = DateTime.UtcNow;
 
         private HttpListener _listener;
         private Thread _acceptThread;
@@ -57,15 +60,108 @@ namespace DetectorQALab
             }
         }
 
-        private readonly object _sseLock = new object();
-        private readonly List<SseClient> _sseClients = new List<SseClient>();
+        private sealed class ClientSession : IDisposable
+        {
+            public readonly string Id;
+            public readonly bool IsDefault;
+            public readonly bool OwnsCamera;
+            public readonly RaysharpClient Camera;
+            public readonly CheckSuiteService CheckSuite;
 
-        private readonly object _standLock = new object();
-        private StandState _standState = new StandState();
-        private List<MediaItem> _standItems = new List<MediaItem>();
-        private DateTime _standPhaseEnteredAt = DateTime.UtcNow;
-        private double _userSlideDurationSec = 5.0;
-        private double _userBlackGapSec = 2.0;
+            public readonly object SseLock = new object();
+            public readonly List<SseClient> SseClients = new List<SseClient>();
+
+            public readonly object StandLock = new object();
+            public StandState StandState = new StandState();
+            public List<MediaItem> StandItems = new List<MediaItem>();
+            public DateTime StandPhaseEnteredAt = DateTime.UtcNow;
+            public double UserSlideDurationSec = 5.0;
+            public double UserBlackGapSec = 2.0;
+
+            public DateTime LastAccessUtc = DateTime.UtcNow;
+            public string ClientIp = "";
+
+            public ClientSession(string id, bool isDefault, RaysharpClient cam, bool ownsCamera, double slideSec, double gapSec)
+            {
+                Id = id;
+                IsDefault = isDefault;
+                OwnsCamera = ownsCamera;
+                Camera = cam;
+                CheckSuite = new CheckSuiteService(Camera);
+                UserSlideDurationSec = slideSec > 0 ? slideSec : 5.0;
+                UserBlackGapSec = gapSec >= 0 ? gapSec : 2.0;
+                StandState.SlideDurationSec = UserSlideDurationSec;
+                StandState.BlackGapSec = UserBlackGapSec;
+
+                Camera.GetStandStateCallback = delegate() { return GetStandStateSnapshot(); };
+                Camera.OnNewEvent = delegate(NormalizedEvent ev) { BroadcastSse("detector_event", ev); };
+                Camera.OnStatusChanged = delegate(CameraSessionStatus st) { BroadcastSse("status", st); };
+                Camera.OnDiagnostic = delegate(DiagnosticEntry d) { BroadcastSse("diagnostic", d); };
+            }
+
+            public StandState GetStandStateSnapshot()
+            {
+                lock (StandLock) { return CloneStandState(StandState); }
+            }
+
+            public List<MediaItem> GetStandItemsSnapshot()
+            {
+                lock (StandLock) { return new List<MediaItem>(StandItems); }
+            }
+
+            public int GetSseClientCount()
+            {
+                lock (SseLock) { return SseClients.Count; }
+            }
+
+            public void BroadcastSse(string eventName, object payload)
+            {
+                string msg = FormatSse(eventName, JsonUtil.Serialize(payload));
+                List<SseClient> clients;
+                lock (SseLock)
+                {
+                    if (SseClients.Count == 0) return;
+                    clients = new List<SseClient>(SseClients);
+                }
+
+                List<SseClient> dead = new List<SseClient>();
+                foreach (SseClient c in clients)
+                {
+                    try
+                    {
+                        c.WriteRaw(msg);
+                    }
+                    catch
+                    {
+                        dead.Add(c);
+                    }
+                }
+
+                if (dead.Count > 0)
+                {
+                    lock (SseLock)
+                    {
+                        foreach (SseClient d in dead) SseClients.Remove(d);
+                    }
+                }
+            }
+
+            public void Dispose()
+            {
+                lock (SseLock)
+                {
+                    foreach (SseClient c in SseClients)
+                    {
+                        c.Close();
+                    }
+                    SseClients.Clear();
+                }
+                if (OwnsCamera && Camera != null)
+                {
+                    try { Camera.Dispose(); } catch { }
+                }
+            }
+        }
 
         public int Port { get; private set; }
         public string BaseUrl { get; private set; }
@@ -82,22 +178,13 @@ namespace DetectorQALab
             _bundledMediaDir = bundledMediaDir;
             _configStore = cfg;
             _mediaLibrary = media;
-            _camera = cam;
-            _checkSuite = new CheckSuiteService(_camera);
             LanUrls = new List<string>();
             LanWarning = "";
             StartedAt = "";
 
             AppConfig snap = _configStore.GetSnapshot();
-            _userSlideDurationSec = snap.SlideDurationSec > 0 ? snap.SlideDurationSec : 5.0;
-            _userBlackGapSec = snap.BlackGapSec >= 0 ? snap.BlackGapSec : 2.0;
-            _standState.SlideDurationSec = _userSlideDurationSec;
-            _standState.BlackGapSec = _userBlackGapSec;
-
-            _camera.GetStandStateCallback = delegate() { return GetStandStateSnapshot(); };
-            _camera.OnNewEvent = delegate(NormalizedEvent ev) { BroadcastSse("detector_event", ev); };
-            _camera.OnStatusChanged = delegate(CameraSessionStatus st) { BroadcastSse("status", st); };
-            _camera.OnDiagnostic = delegate(DiagnosticEntry d) { BroadcastSse("diagnostic", d); };
+            _defaultSession = new ClientSession("default", true, cam, false, snap.SlideDurationSec, snap.BlackGapSec);
+            _sessions["default"] = _defaultSession;
         }
 
         public void Start(int preferredPort, bool lanAccess)
@@ -357,6 +444,15 @@ namespace DetectorQALab
 
                 string reqLine = lines[0];
                 bool isSse = reqLine.IndexOf("/api/stream", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool isLargeTransfer = reqLine.IndexOf("/api/pcap/upload", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                       reqLine.IndexOf("/download-proof", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                IPEndPoint localEp = null;
+                IPEndPoint remoteEp = null;
+                try { localEp = client.Client.LocalEndPoint as IPEndPoint; } catch { }
+                try { remoteEp = client.Client.RemoteEndPoint as IPEndPoint; } catch { }
+                string accessTag = (localEp != null && IPAddress.IsLoopback(localEp.Address)) ? "local" : "lan";
+                string clientIp = (remoteEp != null && remoteEp.Address != null) ? remoteEp.Address.ToString() : "";
 
                 StringBuilder sb = new StringBuilder();
                 sb.Append(reqLine).Append("\r\n");
@@ -367,13 +463,20 @@ namespace DetectorQALab
                     if (h.StartsWith("Host:", StringComparison.OrdinalIgnoreCase) ||
                         h.StartsWith("Connection:", StringComparison.OrdinalIgnoreCase) ||
                         h.StartsWith("Proxy-Connection:", StringComparison.OrdinalIgnoreCase) ||
-                        h.StartsWith("Expect:", StringComparison.OrdinalIgnoreCase))
+                        h.StartsWith("Expect:", StringComparison.OrdinalIgnoreCase) ||
+                        h.StartsWith("X-ArtSpot-Access:", StringComparison.OrdinalIgnoreCase) ||
+                        h.StartsWith("X-ArtSpot-Client-Ip:", StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
                     sb.Append(h).Append("\r\n");
                 }
                 sb.Append("Host: 127.0.0.1:").Append(_upstreamPort).Append("\r\n");
+                sb.Append("X-ArtSpot-Access: ").Append(accessTag).Append("\r\n");
+                if (!string.IsNullOrEmpty(clientIp))
+                {
+                    sb.Append("X-ArtSpot-Client-Ip: ").Append(clientIp).Append("\r\n");
+                }
                 sb.Append("Connection: close\r\n\r\n");
                 byte[] rewrittenHeader = Encoding.ASCII.GetBytes(sb.ToString());
 
@@ -388,6 +491,13 @@ namespace DetectorQALab
                     client.SendTimeout = 0;
                     upstream.ReceiveTimeout = 0;
                     upstream.SendTimeout = 0;
+                }
+                else if (isLargeTransfer)
+                {
+                    client.ReceiveTimeout = 120000;
+                    client.SendTimeout = 120000;
+                    upstream.ReceiveTimeout = 120000;
+                    upstream.SendTimeout = 120000;
                 }
 
                 upstreamStream.Write(rewrittenHeader, 0, rewrittenHeader.Length);
@@ -538,6 +648,140 @@ namespace DetectorQALab
             }
         }
 
+        private ClientSession ResolveSession(HttpListenerRequest req, HttpListenerResponse resp, out bool isRemote)
+        {
+            isRemote = string.Equals(req.Headers["X-ArtSpot-Access"], "lan", StringComparison.OrdinalIgnoreCase);
+            string clientIp = req.Headers["X-ArtSpot-Client-Ip"] ?? "";
+            string querySid = SanitizeSessionId(req.QueryString["sid"]);
+            string cookieSid = ReadSessionCookie(req);
+
+            ClientSession sess = null;
+            if (!string.IsNullOrEmpty(querySid))
+            {
+                if (string.Equals(querySid, "default", StringComparison.OrdinalIgnoreCase))
+                {
+                    sess = _defaultSession;
+                }
+                else
+                {
+                    sess = GetOrCreateSession(querySid, clientIp);
+                    if (isRemote && !string.Equals(cookieSid, sess.Id, StringComparison.OrdinalIgnoreCase))
+                    {
+                        SetSessionCookie(resp, sess.Id);
+                    }
+                }
+            }
+            else if (isRemote)
+            {
+                if (!string.IsNullOrEmpty(cookieSid) && !string.Equals(cookieSid, "default", StringComparison.OrdinalIgnoreCase))
+                {
+                    sess = GetOrCreateSession(cookieSid, clientIp);
+                }
+                else
+                {
+                    string newSid = "s_" + Guid.NewGuid().ToString("N").Substring(0, 12);
+                    sess = GetOrCreateSession(newSid, clientIp);
+                    SetSessionCookie(resp, sess.Id);
+                }
+            }
+            else
+            {
+                sess = _defaultSession;
+            }
+
+            sess.LastAccessUtc = DateTime.UtcNow;
+            if (!string.IsNullOrEmpty(clientIp)) sess.ClientIp = clientIp;
+            return sess;
+        }
+
+        private ClientSession GetOrCreateSession(string id, string clientIp)
+        {
+            lock (_sessionsLock)
+            {
+                ClientSession existing;
+                if (_sessions.TryGetValue(id, out existing))
+                {
+                    existing.LastAccessUtc = DateTime.UtcNow;
+                    return existing;
+                }
+
+                AppConfig snap = _configStore.GetSnapshot();
+                RaysharpClient cam = new RaysharpClient();
+                ClientSession created = new ClientSession(id, false, cam, true, snap.SlideDurationSec, snap.BlackGapSec);
+                created.ClientIp = clientIp ?? "";
+                _sessions[id] = created;
+                AppLogger.Info("Session", "Создана сессия " + id + (string.IsNullOrEmpty(clientIp) ? "" : (" (" + clientIp + ")")));
+                return created;
+            }
+        }
+
+        private int GetSessionCount()
+        {
+            lock (_sessionsLock)
+            {
+                return _sessions.Count;
+            }
+        }
+
+        private static string SanitizeSessionId(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "";
+            string s = raw.Trim();
+            if (s.Length == 0 || s.Length > 32) return "";
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+                if (!ok) return "";
+            }
+            return s;
+        }
+
+        private static string ReadSessionCookie(HttpListenerRequest req)
+        {
+            try
+            {
+                if (req.Cookies != null && req.Cookies["artspot_sid"] != null)
+                {
+                    return SanitizeSessionId(req.Cookies["artspot_sid"].Value);
+                }
+            }
+            catch
+            {
+            }
+            try
+            {
+                string hdr = req.Headers["Cookie"];
+                if (!string.IsNullOrEmpty(hdr))
+                {
+                    string[] parts = hdr.Split(';');
+                    foreach (string part in parts)
+                    {
+                        string p = part.Trim();
+                        if (p.StartsWith("artspot_sid=", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return SanitizeSessionId(p.Substring("artspot_sid=".Length));
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return "";
+        }
+
+        private static void SetSessionCookie(HttpListenerResponse resp, string sid)
+        {
+            try
+            {
+                resp.AppendHeader("Set-Cookie", "artspot_sid=" + sid + "; Path=/; SameSite=Lax");
+            }
+            catch
+            {
+            }
+        }
+
         private void HandleRequest(HttpListenerContext ctx)
         {
             HttpListenerRequest req = ctx.Request;
@@ -549,9 +793,13 @@ namespace DetectorQALab
             {
                 resp.Headers["Cache-Control"] = "no-store";
 
+                bool isRemote = false;
+                bool needsSession = (path == "/" || path == "/index.html" || path == "/stand" || path == "/stand.html" || path.StartsWith("/api/"));
+                ClientSession sess = needsSession ? ResolveSession(req, resp, out isRemote) : _defaultSession;
+
                 if (method == "GET" && path == "/api/stream")
                 {
-                    HandleSse(ctx);
+                    HandleSse(ctx, sess);
                     return;
                 }
 
@@ -595,16 +843,19 @@ namespace DetectorQALab
                     double? gapSec = body.ContainsKey("blackGapSec") ? (double?)Convert.ToDouble(body["blackGapSec"]) : null;
                     string lastCam = body.ContainsKey("lastCameraId") ? JsonUtil.GetString(body, "lastCameraId", null) : null;
 
-                    _configStore.UpdateSettings(pollMs, subMode, proofsDir, slideSec, gapSec, lastCam);
-                    lock (_standLock)
+                    if (!isRemote)
                     {
-                        if (slideSec.HasValue && slideSec.Value >= 0.5) _userSlideDurationSec = slideSec.Value;
-                        if (gapSec.HasValue && gapSec.Value >= 0) _userBlackGapSec = gapSec.Value;
+                        _configStore.UpdateSettings(pollMs, subMode, proofsDir, slideSec, gapSec, lastCam);
+                    }
+                    lock (sess.StandLock)
+                    {
+                        if (slideSec.HasValue && slideSec.Value >= 0.5) sess.UserSlideDurationSec = slideSec.Value;
+                        if (gapSec.HasValue && gapSec.Value >= 0) sess.UserBlackGapSec = gapSec.Value;
                     }
                     if (pollMs.HasValue || subMode != null)
                     {
                         AppConfig c = _configStore.GetSnapshot();
-                        _camera.UpdatePollerSettings(c.PollIntervalMs, c.SubscribeMode);
+                        sess.Camera.UpdatePollerSettings(pollMs.HasValue ? pollMs.Value : c.PollIntervalMs, subMode != null ? subMode : c.SubscribeMode);
                     }
                     WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "config", _configStore.GetSnapshot() } });
                     return;
@@ -658,6 +909,7 @@ namespace DetectorQALab
                 // OS Dialogs & Shell
                 if (method == "POST" && path == "/api/dialog/folder")
                 {
+                    if (isRemote) { WriteJson(resp, 400, new Dictionary<string, object> { { "ok", false }, { "error", "Локальные диалоги Windows доступны только на компьютере с сервером" } }); return; }
                     Dictionary<string, object> body = ReadJsonBody(req);
                     string title = JsonUtil.GetString(body, "title", "Выберите папку");
                     string initial = JsonUtil.GetString(body, "initialPath", "");
@@ -667,6 +919,7 @@ namespace DetectorQALab
                 }
                 if (method == "POST" && path == "/api/dialog/file")
                 {
+                    if (isRemote) { WriteJson(resp, 400, new Dictionary<string, object> { { "ok", false }, { "error", "Локальные диалоги Windows доступны только на компьютере с сервером" } }); return; }
                     Dictionary<string, object> body = ReadJsonBody(req);
                     string title = JsonUtil.GetString(body, "title", "Выберите файл");
                     string filter = JsonUtil.GetString(body, "filter", "Файлы Wireshark (*.pcapng;*.pcap)|*.pcapng;*.pcap|Все файлы (*.*)|*.*");
@@ -676,6 +929,7 @@ namespace DetectorQALab
                 }
                 if (method == "POST" && path == "/api/dialog/files")
                 {
+                    if (isRemote) { WriteJson(resp, 400, new Dictionary<string, object> { { "ok", false }, { "error", "Локальные диалоги Windows доступны только на компьютере с сервером" } }); return; }
                     Dictionary<string, object> body = ReadJsonBody(req);
                     string title = JsonUtil.GetString(body, "title", "Выберите файлы .pcapng / .pcap");
                     string filter = JsonUtil.GetString(body, "filter", "Файлы Wireshark (*.pcapng;*.pcap)|*.pcapng;*.pcap|Все файлы (*.*)|*.*");
@@ -685,6 +939,7 @@ namespace DetectorQALab
                 }
                 if (method == "POST" && path == "/api/shell/open-folder")
                 {
+                    if (isRemote) { WriteJson(resp, 400, new Dictionary<string, object> { { "ok", false }, { "error", "Открытие папок доступно только на компьютере с сервером" } }); return; }
                     Dictionary<string, object> body = ReadJsonBody(req);
                     string target = JsonUtil.GetString(body, "path", "");
                     if (!string.IsNullOrEmpty(target) && Directory.Exists(target))
@@ -704,7 +959,7 @@ namespace DetectorQALab
                 {
                     Dictionary<string, object> info = new Dictionary<string, object>();
                     info["baseUrl"] = BaseUrl ?? "";
-                    info["standUrl"] = (BaseUrl ?? "") + "stand";
+                    info["standUrl"] = (BaseUrl ?? "") + "stand" + (sess.IsDefault ? "" : ("?sid=" + sess.Id));
                     info["port"] = Port;
                     info["lanRequested"] = LanRequested;
                     info["lanActive"] = LanActive;
@@ -715,12 +970,15 @@ namespace DetectorQALab
                     info["logPath"] = AppLogger.LogFilePath ?? "";
                     info["startedAt"] = StartedAt ?? "";
                     info["pid"] = Process.GetCurrentProcess().Id;
+                    info["sessionId"] = sess.Id;
+                    info["isRemoteClient"] = isRemote;
+                    info["activeSessions"] = GetSessionCount();
                     WriteJson(resp, 200, info);
                     return;
                 }
                 if (method == "GET" && path == "/api/status")
                 {
-                    WriteJson(resp, 200, _camera.GetStatus());
+                    WriteJson(resp, 200, sess.Camera.GetStatus());
                     return;
                 }
                 if (method == "POST" && path == "/api/camera/connect")
@@ -733,37 +991,37 @@ namespace DetectorQALab
                     string user = JsonUtil.GetString(body, "username", "admin");
                     string pass = JsonUtil.GetString(body, "password", "");
                     bool startMon = JsonUtil.GetBool(body, "startMonitor", true);
-                    CameraSessionStatus st = _camera.Connect(ip, port, proto, user, pass, cfg.PollIntervalMs, cfg.SubscribeMode, startMon);
+                    CameraSessionStatus st = sess.Camera.Connect(ip, port, proto, user, pass, cfg.PollIntervalMs, cfg.SubscribeMode, startMon);
                     if (st != null && st.Connected)
                     {
-                        AppLogger.Info("Camera", "Подключено: " + proto + "://" + ip + ":" + port + " (" + (st.DeviceModel ?? "Unknown") + ", fw " + (st.FirmwareVersion ?? "-") + ")");
+                        AppLogger.Info("Camera", "[" + sess.Id + "] Подключено: " + proto + "://" + ip + ":" + port + " (" + (st.DeviceModel ?? "Unknown") + ", fw " + (st.FirmwareVersion ?? "-") + ")");
                     }
                     else
                     {
-                        AppLogger.Warn("Camera", "Ошибка подключения к " + proto + "://" + ip + ":" + port + ": " + (st != null ? (st.LastError ?? "нет ответа") : "null"));
+                        AppLogger.Warn("Camera", "[" + sess.Id + "] Ошибка подключения к " + proto + "://" + ip + ":" + port + ": " + (st != null ? (st.LastError ?? "нет ответа") : "null"));
                     }
                     WriteJson(resp, 200, st);
                     return;
                 }
                 if (method == "POST" && path == "/api/camera/disconnect")
                 {
-                    _camera.Disconnect();
-                    AppLogger.Info("Camera", "Отключено от камеры");
-                    WriteJson(resp, 200, _camera.GetStatus());
+                    sess.Camera.Disconnect();
+                    AppLogger.Info("Camera", "[" + sess.Id + "] Отключено от камеры");
+                    WriteJson(resp, 200, sess.Camera.GetStatus());
                     return;
                 }
                 if (method == "POST" && path == "/api/monitor/start")
                 {
-                    _camera.StartMonitor();
-                    AppLogger.Info("Monitor", "Монитор событий запущен");
-                    WriteJson(resp, 200, _camera.GetStatus());
+                    sess.Camera.StartMonitor();
+                    AppLogger.Info("Monitor", "[" + sess.Id + "] Монитор событий запущен");
+                    WriteJson(resp, 200, sess.Camera.GetStatus());
                     return;
                 }
                 if (method == "POST" && path == "/api/monitor/stop")
                 {
-                    _camera.StopMonitor();
-                    AppLogger.Info("Monitor", "Монитор событий остановлен");
-                    WriteJson(resp, 200, _camera.GetStatus());
+                    sess.Camera.StopMonitor();
+                    AppLogger.Info("Monitor", "[" + sess.Id + "] Монитор событий остановлен");
+                    WriteJson(resp, 200, sess.Camera.GetStatus());
                     return;
                 }
                 if (method == "POST" && path == "/api/monitor/clear")
@@ -774,7 +1032,7 @@ namespace DetectorQALab
                         Dictionary<string, object> body = ReadJsonBody(req);
                         scope = JsonUtil.GetString(body, "scope", "all");
                     }
-                    _camera.ClearEvents(scope);
+                    sess.Camera.ClearEvents(scope);
                     WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "scope", scope } });
                     return;
                 }
@@ -793,27 +1051,27 @@ namespace DetectorQALab
                     catch
                     {
                     }
-                    List<NormalizedEvent> evs = _camera.IngestRawJsonManual(payloadJson);
+                    List<NormalizedEvent> evs = sess.Camera.IngestRawJsonManual(payloadJson);
                     WriteJson(resp, 200, new Dictionary<string, object> { { "ok", evs.Count > 0 }, { "count", evs.Count }, { "events", evs } });
                     return;
                 }
                 if (method == "POST" && path == "/api/monitor/demo")
                 {
                     string demoJson = RaysharpClient.CreateDemoEventJson();
-                    List<NormalizedEvent> evs = _camera.IngestRawJsonManual(demoJson);
+                    List<NormalizedEvent> evs = sess.Camera.IngestRawJsonManual(demoJson);
                     WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "count", evs.Count }, { "events", evs } });
                     return;
                 }
                 if (method == "GET" && path == "/api/events")
                 {
                     bool hideNoise = req.QueryString["hideNoise"] != "0";
-                    WriteJson(resp, 200, new Dictionary<string, object> { { "events", _camera.GetEvents(hideNoise) } });
+                    WriteJson(resp, 200, new Dictionary<string, object> { { "events", sess.Camera.GetEvents(hideNoise) } });
                     return;
                 }
                 if (method == "GET" && path.StartsWith("/api/events/"))
                 {
                     string evId = path.Substring("/api/events/".Length);
-                    StoredEvent se = _camera.GetEventById(evId);
+                    StoredEvent se = sess.Camera.GetEventById(evId);
                     if (se == null)
                     {
                         WriteJson(resp, 404, new Dictionary<string, object> { { "error", "Событие не найдено" } });
@@ -828,7 +1086,7 @@ namespace DetectorQALab
                 {
                     string mid = path.Substring("/api/events/".Length);
                     string evId = mid.Substring(0, mid.Length - "/save-proof".Length);
-                    string outDir = _camera.SaveProof(evId, _configStore.GetSnapshot().ProofsDir);
+                    string outDir = sess.Camera.SaveProof(evId, _configStore.GetSnapshot().ProofsDir);
                     if (string.IsNullOrEmpty(outDir))
                     {
                         WriteJson(resp, 404, new Dictionary<string, object> { { "ok", false }, { "error", "Событие не найдено" } });
@@ -841,7 +1099,7 @@ namespace DetectorQALab
                 }
                 if (method == "GET" && path == "/api/diagnostics")
                 {
-                    WriteJson(resp, 200, new Dictionary<string, object> { { "items", _camera.GetDiagnostics() } });
+                    WriteJson(resp, 200, new Dictionary<string, object> { { "items", sess.Camera.GetDiagnostics() } });
                     return;
                 }
                 if (method == "GET" && path == "/api/logs")
@@ -873,10 +1131,13 @@ namespace DetectorQALab
                 {
                     Dictionary<string, object> body = ReadJsonBody(req);
                     string theme = JsonUtil.GetString(body, "theme", "dark");
-                    Action<string> cb = OnThemeChanged;
-                    if (cb != null)
+                    if (!isRemote)
                     {
-                        try { cb(theme); } catch { }
+                        Action<string> cb = OnThemeChanged;
+                        if (cb != null)
+                        {
+                            try { cb(theme); } catch { }
+                        }
                     }
                     WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "theme", theme } });
                     return;
@@ -887,7 +1148,7 @@ namespace DetectorQALab
                 {
                     Dictionary<string, object> body = ReadJsonBody(req);
                     string channel = JsonUtil.GetString(body, "channel", "CH1");
-                    CameraProbeResult probe = _checkSuite.ProbeCameraCapabilities(channel);
+                    CameraProbeResult probe = sess.CheckSuite.ProbeCameraCapabilities(channel);
                     WriteJson(resp, 200, probe);
                     return;
                 }
@@ -896,16 +1157,16 @@ namespace DetectorQALab
                     Dictionary<string, object> body = ReadJsonBody(req);
                     List<string> enabledList = ReadStringList(body, "enabledDetectors");
                     bool valid = JsonUtil.GetBool(body, "valid", true);
-                    _camera.UpdateEnabledDetectors(enabledList, valid);
-                    WriteJson(resp, 200, _camera.GetStatus());
+                    sess.Camera.UpdateEnabledDetectors(enabledList, valid);
+                    WriteJson(resp, 200, sess.Camera.GetStatus());
                     return;
                 }
                 if (method == "POST" && path == "/api/checks/filter")
                 {
                     Dictionary<string, object> body = ReadJsonBody(req);
                     bool enabledOnly = JsonUtil.GetBool(body, "enabledOnly", true);
-                    _camera.SetFilterEnabledOnly(enabledOnly);
-                    WriteJson(resp, 200, _camera.GetStatus());
+                    sess.Camera.SetFilterEnabledOnly(enabledOnly);
+                    WriteJson(resp, 200, sess.Camera.GetStatus());
                     return;
                 }
                 if (method == "POST" && path == "/api/pcap/import")
@@ -932,19 +1193,24 @@ namespace DetectorQALab
                         string p = JsonUtil.GetString(body, "path", "");
                         if (!string.IsNullOrEmpty(p)) paths.Add(p);
                     }
-                    Dictionary<string, object> res = _checkSuite.ImportPcapFiles(paths);
+                    Dictionary<string, object> res = sess.CheckSuite.ImportPcapFiles(paths);
                     bool pcapOk = res.ContainsKey("ok") && Convert.ToBoolean(res["ok"]);
                     int pcapCount = res.ContainsKey("count") ? Convert.ToInt32(res["count"]) : 0;
                     if (pcapOk)
                     {
-                        AppLogger.Info("PcapImport", "Импорт .pcapng (" + paths.Count + " файл.): извлечено событий " + pcapCount);
+                        AppLogger.Info("PcapImport", "[" + sess.Id + "] Импорт .pcapng (" + paths.Count + " файл.): извлечено событий " + pcapCount);
                     }
                     else
                     {
                         string err = res.ContainsKey("error") ? Convert.ToString(res["error"]) : "ошибка разбора";
-                        AppLogger.Warn("PcapImport", "Ошибка импорта .pcapng: " + err);
+                        AppLogger.Warn("PcapImport", "[" + sess.Id + "] Ошибка импорта .pcapng: " + err);
                     }
                     WriteJson(resp, 200, res);
+                    return;
+                }
+                if (method == "POST" && path == "/api/pcap/upload")
+                {
+                    HandlePcapUpload(req, resp, sess);
                     return;
                 }
                 if (method == "POST" && path == "/api/checks/lpr/save-proof")
@@ -953,17 +1219,22 @@ namespace DetectorQALab
                     string eventId = JsonUtil.GetString(body, "eventId", "");
                     string modelInfo = JsonUtil.GetString(body, "modelInfo", "");
                     string jiraComment = JsonUtil.GetString(body, "jiraComment", "");
-                    string outDir = _checkSuite.SaveLprProofPack(eventId, modelInfo, jiraComment, _configStore.GetSnapshot().ProofsDir);
+                    string outDir = sess.CheckSuite.SaveLprProofPack(eventId, modelInfo, jiraComment, _configStore.GetSnapshot().ProofsDir);
                     if (string.IsNullOrEmpty(outDir))
                     {
-                        AppLogger.Warn("Proof", "Не удалось сохранить LPR-пруф: событие " + eventId + " не найдено");
+                        AppLogger.Warn("Proof", "[" + sess.Id + "] Не удалось сохранить LPR-пруф: событие " + eventId + " не найдено");
                         WriteJson(resp, 404, new Dictionary<string, object> { { "ok", false }, { "error", "Событие не найдено" } });
                     }
                     else
                     {
-                        AppLogger.Info("Proof", "Сохранён LPR-пруф: " + outDir);
+                        AppLogger.Info("Proof", "[" + sess.Id + "] Сохранён LPR-пруф: " + outDir);
                         WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "path", outDir } });
                     }
+                    return;
+                }
+                if (method == "POST" && path == "/api/checks/lpr/download-proof")
+                {
+                    HandleLprProofDownload(req, resp, sess);
                     return;
                 }
                 if (method == "POST" && path == "/api/checks/rules/save-proof")
@@ -971,34 +1242,16 @@ namespace DetectorQALab
                     Dictionary<string, object> body = ReadJsonBody(req);
                     string modelInfo = JsonUtil.GetString(body, "modelInfo", "");
                     string jiraComment = JsonUtil.GetString(body, "jiraComment", "");
-                    List<Dictionary<string, object>> rows = new List<Dictionary<string, object>>();
-                    if (body.ContainsKey("rows"))
-                    {
-                        System.Collections.IList rArr = JsonUtil.AsIList(body["rows"]);
-                        if (rArr != null)
-                        {
-                            foreach (object ro in rArr)
-                            {
-                                Dictionary<string, object> rd = JsonUtil.AsDict(ro);
-                                if (rd != null) rows.Add(rd);
-                            }
-                        }
-                    }
-                    List<string> eventIds = new List<string>();
-                    if (body.ContainsKey("eventIds"))
-                    {
-                        System.Collections.IList eArr = JsonUtil.AsIList(body["eventIds"]);
-                        if (eArr != null)
-                        {
-                            foreach (object eo in eArr)
-                            {
-                                if (eo != null) eventIds.Add(Convert.ToString(eo));
-                            }
-                        }
-                    }
-                    string outDir = _checkSuite.SaveRuleProofPack(modelInfo, rows, eventIds, jiraComment, _configStore.GetSnapshot().ProofsDir);
-                    AppLogger.Info("Proof", "Сохранён Rule-пруф: " + outDir);
+                    List<Dictionary<string, object>> rows = ReadRuleRows(body);
+                    List<string> eventIds = ReadStringList(body, "eventIds");
+                    string outDir = sess.CheckSuite.SaveRuleProofPack(modelInfo, rows, eventIds, jiraComment, _configStore.GetSnapshot().ProofsDir);
+                    AppLogger.Info("Proof", "[" + sess.Id + "] Сохранён Rule-пруф: " + outDir);
                     WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "path", outDir } });
+                    return;
+                }
+                if (method == "POST" && path == "/api/checks/rules/download-proof")
+                {
+                    HandleRuleProofDownload(req, resp, sess);
                     return;
                 }
 
@@ -1114,7 +1367,7 @@ namespace DetectorQALab
                 }
                 if (method == "GET" && path == "/api/stand/state")
                 {
-                    WriteJson(resp, 200, new Dictionary<string, object> { { "state", GetStandStateSnapshot() }, { "items", GetStandItemsSnapshot() } });
+                    WriteJson(resp, 200, new Dictionary<string, object> { { "state", sess.GetStandStateSnapshot() }, { "items", sess.GetStandItemsSnapshot() } });
                     return;
                 }
                 if (method == "POST" && path == "/api/stand/command")
@@ -1122,12 +1375,12 @@ namespace DetectorQALab
                     Dictionary<string, object> body = ReadJsonBody(req);
                     string act = JsonUtil.GetString(body, "action", "");
                     string pid = JsonUtil.GetString(body, "presetId", "");
-                    HandleStandCommand(body);
+                    HandleStandCommand(sess, body);
                     if (act == "launch_preset" || act == "launch_lpr" || act == "play" || act == "pause" || act == "toggle_pause" || act == "stop" || act == "next" || act == "prev" || act == "black")
                     {
-                        AppLogger.Info("Stand", "Команда стенда: " + act + (string.IsNullOrEmpty(pid) ? "" : " (" + pid + ")"));
+                        AppLogger.Info("Stand", (sess.IsDefault ? "" : ("[" + sess.Id + "] ")) + "Команда стенда: " + act + (string.IsNullOrEmpty(pid) ? "" : " (" + pid + ")"));
                     }
-                    WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "state", GetStandStateSnapshot() }, { "items", GetStandItemsSnapshot() } });
+                    WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "state", sess.GetStandStateSnapshot() }, { "items", sess.GetStandItemsSnapshot() } });
                     return;
                 }
 
@@ -1141,20 +1394,197 @@ namespace DetectorQALab
             }
         }
 
-        private void HandleStandCommand(Dictionary<string, object> body)
+        private static List<Dictionary<string, object>> ReadRuleRows(Dictionary<string, object> body)
+        {
+            List<Dictionary<string, object>> rows = new List<Dictionary<string, object>>();
+            if (body != null && body.ContainsKey("rows"))
+            {
+                System.Collections.IList rArr = JsonUtil.AsIList(body["rows"]);
+                if (rArr != null)
+                {
+                    foreach (object ro in rArr)
+                    {
+                        Dictionary<string, object> rd = JsonUtil.AsDict(ro);
+                        if (rd != null) rows.Add(rd);
+                    }
+                }
+            }
+            return rows;
+        }
+
+        private static void SafeDeleteDir(string dir)
+        {
+            if (string.IsNullOrEmpty(dir)) return;
+            try
+            {
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+            catch
+            {
+            }
+        }
+
+        private void HandlePcapUpload(HttpListenerRequest req, HttpListenerResponse resp, ClientSession sess)
+        {
+            const long maxBytes = 250L * 1024L * 1024L;
+            if (req.ContentLength64 > maxBytes)
+            {
+                WriteJson(resp, 413, new Dictionary<string, object> { { "ok", false }, { "error", "Файл превышает лимит 250 МБ" } });
+                return;
+            }
+
+            string rawName = req.QueryString["name"] ?? "capture.pcapng";
+            try { rawName = Uri.UnescapeDataString(rawName); } catch { }
+            string safeName = Path.GetFileName(rawName);
+            if (string.IsNullOrEmpty(safeName)) safeName = "capture.pcapng";
+            string ext = Path.GetExtension(safeName).ToLowerInvariant();
+            if (ext != ".pcapng" && ext != ".pcap")
+            {
+                safeName += ".pcapng";
+            }
+
+            string tempDir = Path.Combine(Path.GetTempPath(), "ART_Spot_Upload_" + Guid.NewGuid().ToString("N"));
+            string tempFile = Path.Combine(tempDir, safeName);
+
+            try
+            {
+                Directory.CreateDirectory(tempDir);
+                long totalRead = 0;
+                byte[] buf = new byte[65536];
+                using (FileStream fs = new FileStream(tempFile, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    while (true)
+                    {
+                        int n = req.InputStream.Read(buf, 0, buf.Length);
+                        if (n <= 0) break;
+                        totalRead += n;
+                        if (totalRead > maxBytes)
+                        {
+                            WriteJson(resp, 413, new Dictionary<string, object> { { "ok", false }, { "error", "Файл превышает лимит 250 МБ" } });
+                            return;
+                        }
+                        fs.Write(buf, 0, n);
+                    }
+                }
+
+                Dictionary<string, object> res = sess.CheckSuite.ImportPcapFiles(new List<string> { tempFile });
+                bool pcapOk = res.ContainsKey("ok") && Convert.ToBoolean(res["ok"]);
+                int pcapCount = res.ContainsKey("eventsAdded") ? Convert.ToInt32(res["eventsAdded"]) : (res.ContainsKey("count") ? Convert.ToInt32(res["count"]) : 0);
+                if (pcapOk)
+                {
+                    AppLogger.Info("PcapUpload", "[" + sess.Id + "] Загружен " + safeName + " (" + totalRead + " байт), событий: " + pcapCount);
+                }
+                else
+                {
+                    string err = res.ContainsKey("error") ? Convert.ToString(res["error"]) : "ошибка разбора";
+                    AppLogger.Warn("PcapUpload", "[" + sess.Id + "] Ошибка разбора " + safeName + ": " + err);
+                }
+                WriteJson(resp, 200, res);
+            }
+            finally
+            {
+                SafeDeleteDir(tempDir);
+            }
+        }
+
+        private void HandleLprProofDownload(HttpListenerRequest req, HttpListenerResponse resp, ClientSession sess)
+        {
+            Dictionary<string, object> body = ReadJsonBody(req);
+            string eventId = JsonUtil.GetString(body, "eventId", "");
+            string modelInfo = JsonUtil.GetString(body, "modelInfo", "");
+            string jiraComment = JsonUtil.GetString(body, "jiraComment", "");
+
+            string tempRoot = Path.Combine(Path.GetTempPath(), "ART_Spot_Proof_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(tempRoot);
+                string outDir = sess.CheckSuite.SaveLprProofPack(eventId, modelInfo, jiraComment, tempRoot);
+                if (string.IsNullOrEmpty(outDir) || !Directory.Exists(outDir))
+                {
+                    WriteJson(resp, 404, new Dictionary<string, object> { { "ok", false }, { "error", "Событие не найдено" } });
+                    return;
+                }
+                SendFolderAsZip(resp, tempRoot, outDir);
+                AppLogger.Info("Proof", "[" + sess.Id + "] Скачан LPR-пруф ZIP (" + Path.GetFileName(outDir.TrimEnd('\\', '/')) + ")");
+            }
+            finally
+            {
+                SafeDeleteDir(tempRoot);
+            }
+        }
+
+        private void HandleRuleProofDownload(HttpListenerRequest req, HttpListenerResponse resp, ClientSession sess)
+        {
+            Dictionary<string, object> body = ReadJsonBody(req);
+            string modelInfo = JsonUtil.GetString(body, "modelInfo", "");
+            string jiraComment = JsonUtil.GetString(body, "jiraComment", "");
+            List<Dictionary<string, object>> rows = ReadRuleRows(body);
+            List<string> eventIds = ReadStringList(body, "eventIds");
+
+            string tempRoot = Path.Combine(Path.GetTempPath(), "ART_Spot_Proof_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(tempRoot);
+                string outDir = sess.CheckSuite.SaveRuleProofPack(modelInfo, rows, eventIds, jiraComment, tempRoot);
+                if (string.IsNullOrEmpty(outDir) || !Directory.Exists(outDir))
+                {
+                    WriteJson(resp, 404, new Dictionary<string, object> { { "ok", false }, { "error", "Не удалось сформировать архив пруфов" } });
+                    return;
+                }
+                SendFolderAsZip(resp, tempRoot, outDir);
+                AppLogger.Info("Proof", "[" + sess.Id + "] Скачан Rule-пруф ZIP (" + Path.GetFileName(outDir.TrimEnd('\\', '/')) + ")");
+            }
+            finally
+            {
+                SafeDeleteDir(tempRoot);
+            }
+        }
+
+        private static void SendFolderAsZip(HttpListenerResponse resp, string tempRoot, string proofDir)
+        {
+            string folderName = Path.GetFileName(proofDir.TrimEnd('\\', '/'));
+            if (string.IsNullOrEmpty(folderName)) folderName = "ART_Spot_Proof";
+            string zipName = folderName + ".zip";
+            string zipPath = Path.Combine(tempRoot, zipName);
+            ZipFile.CreateFromDirectory(proofDir, zipPath, CompressionLevel.Fastest, true);
+
+            byte[] zipBytes = File.ReadAllBytes(zipPath);
+            string asciiName = ToAsciiFileName(zipName);
+            resp.StatusCode = 200;
+            resp.ContentType = "application/zip";
+            resp.AddHeader("Content-Disposition", "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + Uri.EscapeDataString(zipName));
+            resp.AddHeader("X-Proof-Filename", asciiName);
+            resp.ContentLength64 = zipBytes.Length;
+            resp.OutputStream.Write(zipBytes, 0, zipBytes.Length);
+            resp.OutputStream.Close();
+        }
+
+        private static string ToAsciiFileName(string name)
+        {
+            StringBuilder sb = new StringBuilder();
+            foreach (char c in name ?? "")
+            {
+                if (c >= 32 && c < 127 && c != '"' && c != '\\' && c != '/') sb.Append(c);
+                else sb.Append('_');
+            }
+            string res = sb.ToString();
+            return string.IsNullOrEmpty(res) ? "proof.zip" : res;
+        }
+
+        private void HandleStandCommand(ClientSession sess, Dictionary<string, object> body)
         {
             string action = JsonUtil.GetString(body, "action", "");
             StandState snapToBroadcast;
 
-            lock (_standLock)
+            lock (sess.StandLock)
             {
                 if (body.ContainsKey("slideDurationSec"))
                 {
                     double sd;
                     if (double.TryParse(Convert.ToString(body["slideDurationSec"]), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out sd) && sd >= 0.5)
                     {
-                        _standState.SlideDurationSec = sd;
-                        if (_standState.ActiveKind != "lpr_animator") _userSlideDurationSec = sd;
+                        sess.StandState.SlideDurationSec = sd;
+                        if (sess.StandState.ActiveKind != "lpr_animator") sess.UserSlideDurationSec = sd;
                     }
                 }
                 if (body.ContainsKey("blackGapSec"))
@@ -1162,60 +1592,60 @@ namespace DetectorQALab
                     double bg;
                     if (double.TryParse(Convert.ToString(body["blackGapSec"]), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out bg) && bg >= 0)
                     {
-                        _standState.BlackGapSec = bg;
-                        if (_standState.ActiveKind != "lpr_animator") _userBlackGapSec = bg;
+                        sess.StandState.BlackGapSec = bg;
+                        if (sess.StandState.ActiveKind != "lpr_animator") sess.UserBlackGapSec = bg;
                     }
                 }
-                if (body.ContainsKey("loopVideo")) _standState.LoopVideo = JsonUtil.GetBool(body, "loopVideo", true);
-                if (body.ContainsKey("showOverlayLabel")) _standState.ShowOverlayLabel = JsonUtil.GetBool(body, "showOverlayLabel", false);
+                if (body.ContainsKey("loopVideo")) sess.StandState.LoopVideo = JsonUtil.GetBool(body, "loopVideo", true);
+                if (body.ContainsKey("showOverlayLabel")) sess.StandState.ShowOverlayLabel = JsonUtil.GetBool(body, "showOverlayLabel", false);
 
                 if (action == "launch_preset")
                 {
                     string presetId = JsonUtil.GetString(body, "presetId", "");
                     string variantId = JsonUtil.GetString(body, "variantId", "");
-                    LaunchPresetLocked(presetId, variantId);
+                    LaunchPresetLocked(sess, presetId, variantId);
                 }
                 else if (action == "launch_lpr")
                 {
-                    ApplyLprOptionsLocked(body, true);
+                    ApplyLprOptionsLocked(sess, body, true);
                 }
                 else if (action == "set_lpr_options")
                 {
-                    ApplyLprOptionsLocked(body, false);
+                    ApplyLprOptionsLocked(sess, body, false);
                 }
                 else if (action == "select_folder")
                 {
                     string folderId = JsonUtil.GetString(body, "folderId", "");
                     MediaFolderNode node = _mediaLibrary.GetFolder(folderId);
-                    _standItems = _mediaLibrary.GetFolderFlatItems(folderId);
-                    _standState.ActiveFolderId = folderId;
-                    _standState.ActiveFolderName = node != null ? node.Name : "";
-                    _standState.ActivePresetId = "";
-                    _standState.ActiveVariantId = "";
-                    _standState.ActivePresetTitle = node != null ? node.Name : "";
-                    _standState.ActiveKind = "slideshow";
-                    _standState.SlideDurationSec = _userSlideDurationSec;
-                    _standState.BlackGapSec = _userBlackGapSec;
-                    _standState.TotalItems = _standItems.Count;
-                    _standState.AutoPlay = false;
-                    _standState.Paused = false;
-                    if (_standItems.Count > 0)
+                    sess.StandItems = _mediaLibrary.GetFolderFlatItems(folderId);
+                    sess.StandState.ActiveFolderId = folderId;
+                    sess.StandState.ActiveFolderName = node != null ? node.Name : "";
+                    sess.StandState.ActivePresetId = "";
+                    sess.StandState.ActiveVariantId = "";
+                    sess.StandState.ActivePresetTitle = node != null ? node.Name : "";
+                    sess.StandState.ActiveKind = "slideshow";
+                    sess.StandState.SlideDurationSec = sess.UserSlideDurationSec;
+                    sess.StandState.BlackGapSec = sess.UserBlackGapSec;
+                    sess.StandState.TotalItems = sess.StandItems.Count;
+                    sess.StandState.AutoPlay = false;
+                    sess.StandState.Paused = false;
+                    if (sess.StandItems.Count > 0)
                     {
-                        _standState.CurrentIndex = 0;
-                        _standState.CurrentItem = _standItems[0];
-                        _standState.Mode = "show";
-                        if (_standItems[0].Kind == "video") _standState.ActiveKind = "video";
-                        else if (_standItems[0].Kind == "audio") _standState.ActiveKind = "audio";
-                        _standState.AllowAudio = (_standItems[0].Kind == "audio");
+                        sess.StandState.CurrentIndex = 0;
+                        sess.StandState.CurrentItem = sess.StandItems[0];
+                        sess.StandState.Mode = "show";
+                        if (sess.StandItems[0].Kind == "video") sess.StandState.ActiveKind = "video";
+                        else if (sess.StandItems[0].Kind == "audio") sess.StandState.ActiveKind = "audio";
+                        sess.StandState.AllowAudio = (sess.StandItems[0].Kind == "audio");
                     }
                     else
                     {
-                        _standState.CurrentIndex = -1;
-                        _standState.CurrentItem = null;
-                        _standState.Mode = "idle";
-                        _standState.AllowAudio = false;
+                        sess.StandState.CurrentIndex = -1;
+                        sess.StandState.CurrentItem = null;
+                        sess.StandState.Mode = "idle";
+                        sess.StandState.AllowAudio = false;
                     }
-                    _standPhaseEnteredAt = DateTime.UtcNow;
+                    sess.StandPhaseEnteredAt = DateTime.UtcNow;
                 }
                 else if (action == "goto")
                 {
@@ -1223,115 +1653,115 @@ namespace DetectorQALab
                     string itemId = JsonUtil.GetString(body, "itemId", "");
                     if (!string.IsNullOrEmpty(itemId))
                     {
-                        for (int i = 0; i < _standItems.Count; i++)
+                        for (int i = 0; i < sess.StandItems.Count; i++)
                         {
-                            if (_standItems[i].Id == itemId) { idx = i; break; }
+                            if (sess.StandItems[i].Id == itemId) { idx = i; break; }
                         }
                     }
-                    if (_standItems.Count > 0)
+                    if (sess.StandItems.Count > 0)
                     {
-                        idx = Math.Max(0, Math.Min(_standItems.Count - 1, idx));
-                        _standState.CurrentIndex = idx;
-                        _standState.CurrentItem = _standItems[idx];
-                        _standState.Paused = false;
-                        _standState.Mode = "show";
-                        _standState.AnimSeq++;
-                        _standPhaseEnteredAt = DateTime.UtcNow;
+                        idx = Math.Max(0, Math.Min(sess.StandItems.Count - 1, idx));
+                        sess.StandState.CurrentIndex = idx;
+                        sess.StandState.CurrentItem = sess.StandItems[idx];
+                        sess.StandState.Paused = false;
+                        sess.StandState.Mode = "show";
+                        sess.StandState.AnimSeq++;
+                        sess.StandPhaseEnteredAt = DateTime.UtcNow;
                     }
                 }
                 else if (action == "next")
                 {
-                    if (_standItems.Count > 0)
+                    if (sess.StandItems.Count > 0)
                     {
-                        int idx = (_standState.CurrentIndex + 1) % _standItems.Count;
-                        _standState.CurrentIndex = idx;
-                        _standState.CurrentItem = _standItems[idx];
-                        _standState.Paused = false;
-                        _standState.Mode = "show";
-                        _standState.AnimSeq++;
-                        _standPhaseEnteredAt = DateTime.UtcNow;
+                        int idx = (sess.StandState.CurrentIndex + 1) % sess.StandItems.Count;
+                        sess.StandState.CurrentIndex = idx;
+                        sess.StandState.CurrentItem = sess.StandItems[idx];
+                        sess.StandState.Paused = false;
+                        sess.StandState.Mode = "show";
+                        sess.StandState.AnimSeq++;
+                        sess.StandPhaseEnteredAt = DateTime.UtcNow;
                     }
                 }
                 else if (action == "prev")
                 {
-                    if (_standItems.Count > 0)
+                    if (sess.StandItems.Count > 0)
                     {
-                        int idx = (_standState.CurrentIndex - 1 + _standItems.Count) % _standItems.Count;
-                        _standState.CurrentIndex = idx;
-                        _standState.CurrentItem = _standItems[idx];
-                        _standState.Paused = false;
-                        _standState.Mode = "show";
-                        _standState.AnimSeq++;
-                        _standPhaseEnteredAt = DateTime.UtcNow;
+                        int idx = (sess.StandState.CurrentIndex - 1 + sess.StandItems.Count) % sess.StandItems.Count;
+                        sess.StandState.CurrentIndex = idx;
+                        sess.StandState.CurrentItem = sess.StandItems[idx];
+                        sess.StandState.Paused = false;
+                        sess.StandState.Mode = "show";
+                        sess.StandState.AnimSeq++;
+                        sess.StandPhaseEnteredAt = DateTime.UtcNow;
                     }
                 }
                 else if (action == "play")
                 {
-                    if (_standItems.Count > 0)
+                    if (sess.StandItems.Count > 0)
                     {
-                        if (_standState.CurrentIndex < 0) _standState.CurrentIndex = 0;
-                        _standState.CurrentItem = _standItems[_standState.CurrentIndex];
-                        bool wasIdleOrRestart = (_standState.Mode != "show") || (!_standState.Paused && _standState.ActiveKind == "lpr_animator");
-                        _standState.Mode = "show";
-                        _standState.AutoPlay = true;
-                        _standState.Paused = false;
-                        if (wasIdleOrRestart) _standState.AnimSeq++;
-                        _standPhaseEnteredAt = DateTime.UtcNow;
+                        if (sess.StandState.CurrentIndex < 0) sess.StandState.CurrentIndex = 0;
+                        sess.StandState.CurrentItem = sess.StandItems[sess.StandState.CurrentIndex];
+                        bool wasIdleOrRestart = (sess.StandState.Mode != "show") || (!sess.StandState.Paused && sess.StandState.ActiveKind == "lpr_animator");
+                        sess.StandState.Mode = "show";
+                        sess.StandState.AutoPlay = true;
+                        sess.StandState.Paused = false;
+                        if (wasIdleOrRestart) sess.StandState.AnimSeq++;
+                        sess.StandPhaseEnteredAt = DateTime.UtcNow;
                     }
                 }
                 else if (action == "pause")
                 {
-                    if (_standState.Mode != "idle")
+                    if (sess.StandState.Mode != "idle")
                     {
-                        _standState.Paused = true;
-                        _standPhaseEnteredAt = DateTime.UtcNow;
+                        sess.StandState.Paused = true;
+                        sess.StandPhaseEnteredAt = DateTime.UtcNow;
                     }
                 }
                 else if (action == "toggle_pause")
                 {
-                    if (_standState.Mode != "idle")
+                    if (sess.StandState.Mode != "idle")
                     {
-                        _standState.Paused = !_standState.Paused;
-                        _standPhaseEnteredAt = DateTime.UtcNow;
+                        sess.StandState.Paused = !sess.StandState.Paused;
+                        sess.StandPhaseEnteredAt = DateTime.UtcNow;
                     }
                 }
                 else if (action == "black")
                 {
-                    _standState.AutoPlay = false;
-                    _standState.Paused = false;
-                    _standState.Mode = "black";
-                    _standPhaseEnteredAt = DateTime.UtcNow;
+                    sess.StandState.AutoPlay = false;
+                    sess.StandState.Paused = false;
+                    sess.StandState.Mode = "black";
+                    sess.StandPhaseEnteredAt = DateTime.UtcNow;
                 }
                 else if (action == "stop")
                 {
-                    _standState.AutoPlay = false;
-                    _standState.Paused = false;
-                    _standState.Mode = "idle";
-                    _standPhaseEnteredAt = DateTime.UtcNow;
+                    sess.StandState.AutoPlay = false;
+                    sess.StandState.Paused = false;
+                    sess.StandState.Mode = "idle";
+                    sess.StandPhaseEnteredAt = DateTime.UtcNow;
                 }
                 else if (action == "start_run")
                 {
-                    _standState.RunActive = true;
-                    _standState.RunId = "run_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                    sess.StandState.RunActive = true;
+                    sess.StandState.RunId = "run_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
                 }
                 else if (action == "stop_run")
                 {
-                    _standState.RunActive = false;
+                    sess.StandState.RunActive = false;
                 }
                 else if (action == "update_expected")
                 {
                     string lbl = JsonUtil.GetString(body, "expectedLabel", "");
-                    if (_standState.CurrentItem != null)
+                    if (sess.StandState.CurrentItem != null)
                     {
-                        _standState.CurrentItem.ExpectedLabel = lbl;
+                        sess.StandState.CurrentItem.ExpectedLabel = lbl;
                     }
                 }
 
-                _standState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
-                snapToBroadcast = CloneStandState(_standState);
+                sess.StandState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
+                snapToBroadcast = CloneStandState(sess.StandState);
             }
 
-            BroadcastSse("stand_state", snapToBroadcast);
+            sess.BroadcastSse("stand_state", snapToBroadcast);
         }
 
         private void StandTimerLoop()
@@ -1339,125 +1769,166 @@ namespace DetectorQALab
             while (_running)
             {
                 Thread.Sleep(200);
-                StandState toBroadcast = null;
-
-                lock (_standLock)
+                List<ClientSession> snapshot;
+                lock (_sessionsLock)
                 {
-                    if (!_standState.AutoPlay || _standState.Paused || _standItems.Count == 0) continue;
-                    double elapsed = (DateTime.UtcNow - _standPhaseEnteredAt).TotalSeconds;
+                    snapshot = new List<ClientSession>(_sessions.Values);
+                }
 
-                    if (_standState.Mode == "show" && _standState.CurrentItem != null)
+                foreach (ClientSession sess in snapshot)
+                {
+                    StandState toBroadcast = null;
+                    lock (sess.StandLock)
                     {
-                        if (_standState.ActiveKind == "lpr_animator")
+                        if (!sess.StandState.AutoPlay || sess.StandState.Paused || sess.StandItems.Count == 0) continue;
+                        double elapsed = (DateTime.UtcNow - sess.StandPhaseEnteredAt).TotalSeconds;
+
+                        if (sess.StandState.Mode == "show" && sess.StandState.CurrentItem != null)
                         {
-                            if (_standState.LprAnimMode != "static" && elapsed >= _standState.LprAnimDurationSec)
+                            if (sess.StandState.ActiveKind == "lpr_animator")
                             {
-                                if (_standState.BlackGapSec > 0.05)
+                                if (sess.StandState.LprAnimMode != "static" && elapsed >= sess.StandState.LprAnimDurationSec)
                                 {
-                                    _standState.Mode = "black";
-                                    _standPhaseEnteredAt = DateTime.UtcNow;
+                                    if (sess.StandState.BlackGapSec > 0.05)
+                                    {
+                                        sess.StandState.Mode = "black";
+                                        sess.StandPhaseEnteredAt = DateTime.UtcNow;
+                                    }
+                                    else
+                                    {
+                                        AdvanceStandItemLocked(sess);
+                                    }
+                                    sess.StandState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
+                                    toBroadcast = CloneStandState(sess.StandState);
                                 }
-                                else
+                                else if (sess.StandState.LprAnimMode == "static" && !sess.StandState.LprLoopSingle && elapsed >= sess.StandState.SlideDurationSec)
                                 {
-                                    AdvanceStandItemLocked();
+                                    if (sess.StandState.BlackGapSec > 0.05)
+                                    {
+                                        sess.StandState.Mode = "black";
+                                        sess.StandPhaseEnteredAt = DateTime.UtcNow;
+                                    }
+                                    else
+                                    {
+                                        AdvanceStandItemLocked(sess);
+                                    }
+                                    sess.StandState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
+                                    toBroadcast = CloneStandState(sess.StandState);
                                 }
-                                _standState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
-                                toBroadcast = CloneStandState(_standState);
                             }
-                            else if (_standState.LprAnimMode == "static" && !_standState.LprLoopSingle && elapsed >= _standState.SlideDurationSec)
+                            else if (sess.StandState.CurrentItem.Kind != "video" && elapsed >= sess.StandState.SlideDurationSec)
                             {
-                                if (_standState.BlackGapSec > 0.05)
+                                if (sess.StandState.BlackGapSec > 0.05)
                                 {
-                                    _standState.Mode = "black";
-                                    _standPhaseEnteredAt = DateTime.UtcNow;
+                                    sess.StandState.Mode = "black";
+                                    sess.StandPhaseEnteredAt = DateTime.UtcNow;
                                 }
                                 else
                                 {
-                                    AdvanceStandItemLocked();
+                                    AdvanceStandItemLocked(sess);
                                 }
-                                _standState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
-                                toBroadcast = CloneStandState(_standState);
+                                sess.StandState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
+                                toBroadcast = CloneStandState(sess.StandState);
                             }
                         }
-                        else if (_standState.CurrentItem.Kind != "video" && elapsed >= _standState.SlideDurationSec)
+                        else if (sess.StandState.Mode == "black")
                         {
-                            if (_standState.BlackGapSec > 0.05)
+                            double gap = sess.StandState.ActiveKind == "lpr_animator" ? 0.45 : sess.StandState.BlackGapSec;
+                            if (elapsed >= gap)
                             {
-                                _standState.Mode = "black";
-                                _standPhaseEnteredAt = DateTime.UtcNow;
+                                AdvanceStandItemLocked(sess);
+                                sess.StandState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
+                                toBroadcast = CloneStandState(sess.StandState);
                             }
-                            else
-                            {
-                                AdvanceStandItemLocked();
-                            }
-                            _standState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
-                            toBroadcast = CloneStandState(_standState);
                         }
                     }
-                    else if (_standState.Mode == "black")
+
+                    if (toBroadcast != null)
                     {
-                        double gap = _standState.ActiveKind == "lpr_animator" ? 0.45 : _standState.BlackGapSec;
-                        if (elapsed >= gap)
-                        {
-                            AdvanceStandItemLocked();
-                            _standState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
-                            toBroadcast = CloneStandState(_standState);
-                        }
+                        sess.BroadcastSse("stand_state", toBroadcast);
                     }
                 }
 
-                if (toBroadcast != null)
+                if ((DateTime.UtcNow - _lastReapUtc).TotalSeconds >= 60)
                 {
-                    BroadcastSse("stand_state", toBroadcast);
+                    _lastReapUtc = DateTime.UtcNow;
+                    ReapIdleSessions();
                 }
             }
         }
 
-        private void AdvanceStandItemLocked()
+        private void ReapIdleSessions()
         {
-            if (_standState.ActiveKind == "lpr_animator")
+            List<ClientSession> expired = new List<ClientSession>();
+            lock (_sessionsLock)
             {
-                if (_standItems.Count == 0) return;
-                if (_standState.LprLoopSingle)
+                foreach (KeyValuePair<string, ClientSession> kv in _sessions)
                 {
-                    int cur = _standState.CurrentIndex >= 0 ? _standState.CurrentIndex : 0;
-                    _standState.CurrentIndex = cur;
-                    _standState.CurrentItem = _standItems[cur];
-                    _standState.Mode = "show";
-                    _standState.AnimSeq++;
-                    _standPhaseEnteredAt = DateTime.UtcNow;
+                    ClientSession s = kv.Value;
+                    if (s.IsDefault) continue;
+                    if (s.GetSseClientCount() > 0) continue;
+                    if ((DateTime.UtcNow - s.LastAccessUtc).TotalMinutes >= 30.0)
+                    {
+                        expired.Add(s);
+                    }
+                }
+                foreach (ClientSession s in expired)
+                {
+                    _sessions.Remove(s.Id);
+                }
+            }
+            foreach (ClientSession s in expired)
+            {
+                try { s.Dispose(); } catch { }
+                AppLogger.Info("Session", "Закрыта неактивная сессия " + s.Id);
+            }
+        }
+
+        private void AdvanceStandItemLocked(ClientSession sess)
+        {
+            if (sess.StandState.ActiveKind == "lpr_animator")
+            {
+                if (sess.StandItems.Count == 0) return;
+                if (sess.StandState.LprLoopSingle)
+                {
+                    int cur = sess.StandState.CurrentIndex >= 0 ? sess.StandState.CurrentIndex : 0;
+                    sess.StandState.CurrentIndex = cur;
+                    sess.StandState.CurrentItem = sess.StandItems[cur];
+                    sess.StandState.Mode = "show";
+                    sess.StandState.AnimSeq++;
+                    sess.StandPhaseEnteredAt = DateTime.UtcNow;
                     return;
                 }
-                int nextLpr = (_standState.CurrentIndex + 1) % _standItems.Count;
-                _standState.CurrentIndex = nextLpr;
-                _standState.CurrentItem = _standItems[nextLpr];
-                _standState.Mode = "show";
-                _standState.AnimSeq++;
-                _standPhaseEnteredAt = DateTime.UtcNow;
+                int nextLpr = (sess.StandState.CurrentIndex + 1) % sess.StandItems.Count;
+                sess.StandState.CurrentIndex = nextLpr;
+                sess.StandState.CurrentItem = sess.StandItems[nextLpr];
+                sess.StandState.Mode = "show";
+                sess.StandState.AnimSeq++;
+                sess.StandPhaseEnteredAt = DateTime.UtcNow;
                 return;
             }
 
-            if (_standItems.Count == 0) return;
+            if (sess.StandItems.Count == 0) return;
 
-            if (_standState.ActiveKind == "audio" && _standItems.Count > 1)
+            if (sess.StandState.ActiveKind == "audio" && sess.StandItems.Count > 1)
             {
-                int nextAud = (_standState.CurrentIndex + 1) % _standItems.Count;
-                _standState.CurrentIndex = nextAud;
-                _standState.CurrentItem = _standItems[nextAud];
-                _standState.Mode = "show";
-                _standPhaseEnteredAt = DateTime.UtcNow;
+                int nextAud = (sess.StandState.CurrentIndex + 1) % sess.StandItems.Count;
+                sess.StandState.CurrentIndex = nextAud;
+                sess.StandState.CurrentItem = sess.StandItems[nextAud];
+                sess.StandState.Mode = "show";
+                sess.StandPhaseEnteredAt = DateTime.UtcNow;
                 return;
             }
 
-            int nextIdx = _standState.CurrentIndex + 1;
-            if (nextIdx >= _standItems.Count)
+            int nextIdx = sess.StandState.CurrentIndex + 1;
+            if (nextIdx >= sess.StandItems.Count)
             {
                 nextIdx = 0;
             }
-            _standState.CurrentIndex = nextIdx;
-            _standState.CurrentItem = _standItems[nextIdx];
-            _standState.Mode = "show";
-            _standPhaseEnteredAt = DateTime.UtcNow;
+            sess.StandState.CurrentIndex = nextIdx;
+            sess.StandState.CurrentItem = sess.StandItems[nextIdx];
+            sess.StandState.Mode = "show";
+            sess.StandPhaseEnteredAt = DateTime.UtcNow;
         }
 
         private static List<string> ReadStringList(Dictionary<string, object> body, string key)
@@ -1611,7 +2082,7 @@ namespace DetectorQALab
             return presets;
         }
 
-        private void LaunchPresetLocked(string presetId, string variantId)
+        private void LaunchPresetLocked(ClientSession sess, string presetId, string variantId)
         {
             List<DetectorPreset> presets = LoadPresets();
             DetectorPreset chosen = null;
@@ -1641,10 +2112,10 @@ namespace DetectorQALab
             List<MediaItem> resolved = new List<MediaItem>();
             if (chosen.Id == "lpr" && (chosenVar.Id == "ru_photos" || chosenVar.Id == "all_photos"))
             {
-                _standState.LprCountry = (chosenVar.Id == "ru_photos") ? "ru" : "all";
-                _standState.LprPlateType = "all";
-                _standState.AllowAudio = false;
-                LaunchLprLocked(chosen.Title + " — " + chosenVar.Label, chosenVar.Id);
+                sess.StandState.LprCountry = (chosenVar.Id == "ru_photos") ? "ru" : "all";
+                sess.StandState.LprPlateType = "all";
+                sess.StandState.AllowAudio = false;
+                LaunchLprLocked(sess, chosen.Title + " — " + chosenVar.Label, chosenVar.Id);
                 return;
             }
 
@@ -1683,56 +2154,56 @@ namespace DetectorQALab
                 resolved = _mediaLibrary.GetBundledFolderItems(chosenVar.Folder);
             }
 
-            _standItems = resolved;
-            _standState.ActiveFolderId = "";
-            _standState.ActiveFolderName = chosen.Title;
-            _standState.ActivePresetId = chosen.Id;
-            _standState.ActiveVariantId = chosenVar.Id;
-            _standState.ActivePresetTitle = chosen.Title + " — " + chosenVar.Label;
-            _standState.ActiveKind = string.IsNullOrEmpty(chosenVar.Kind) ? chosen.Kind : chosenVar.Kind;
-            _standState.SlideDurationSec = _userSlideDurationSec;
-            _standState.BlackGapSec = _userBlackGapSec;
-            _standState.AllowAudio = chosen.PlayAudio ||
+            sess.StandItems = resolved;
+            sess.StandState.ActiveFolderId = "";
+            sess.StandState.ActiveFolderName = chosen.Title;
+            sess.StandState.ActivePresetId = chosen.Id;
+            sess.StandState.ActiveVariantId = chosenVar.Id;
+            sess.StandState.ActivePresetTitle = chosen.Title + " — " + chosenVar.Label;
+            sess.StandState.ActiveKind = string.IsNullOrEmpty(chosenVar.Kind) ? chosen.Kind : chosenVar.Kind;
+            sess.StandState.SlideDurationSec = sess.UserSlideDurationSec;
+            sess.StandState.BlackGapSec = sess.UserBlackGapSec;
+            sess.StandState.AllowAudio = chosen.PlayAudio ||
                                      string.Equals(chosenVar.Kind, "audio", StringComparison.OrdinalIgnoreCase) ||
                                      string.Equals(chosen.Kind, "audio", StringComparison.OrdinalIgnoreCase) ||
                                      string.Equals(chosen.Id, "rsd", StringComparison.OrdinalIgnoreCase);
-            _standState.TotalItems = _standItems.Count;
-            _standState.Paused = false;
+            sess.StandState.TotalItems = sess.StandItems.Count;
+            sess.StandState.Paused = false;
 
-            if (_standItems.Count > 0)
+            if (sess.StandItems.Count > 0)
             {
-                _standState.CurrentIndex = 0;
-                _standState.CurrentItem = _standItems[0];
-                _standState.Mode = "show";
+                sess.StandState.CurrentIndex = 0;
+                sess.StandState.CurrentItem = sess.StandItems[0];
+                sess.StandState.Mode = "show";
             }
             else
             {
-                _standState.CurrentIndex = -1;
-                _standState.CurrentItem = null;
-                _standState.Mode = "idle";
+                sess.StandState.CurrentIndex = -1;
+                sess.StandState.CurrentItem = null;
+                sess.StandState.Mode = "idle";
             }
 
-            if (_standState.ActiveKind == "video")
+            if (sess.StandState.ActiveKind == "video")
             {
-                _standState.LoopVideo = true;
-                _standState.AutoPlay = false;
+                sess.StandState.LoopVideo = true;
+                sess.StandState.AutoPlay = false;
             }
-            else if (_standState.ActiveKind == "lpr_animator")
+            else if (sess.StandState.ActiveKind == "lpr_animator")
             {
-                _standState.AutoPlay = true;
-                _standState.SlideDurationSec = _standState.LprAnimDurationSec;
+                sess.StandState.AutoPlay = true;
+                sess.StandState.SlideDurationSec = sess.StandState.LprAnimDurationSec;
             }
-            else if (_standState.ActiveKind == "slideshow")
+            else if (sess.StandState.ActiveKind == "slideshow")
             {
-                _standState.AutoPlay = true;
+                sess.StandState.AutoPlay = true;
             }
-            else if (_standState.ActiveKind == "audio")
+            else if (sess.StandState.ActiveKind == "audio")
             {
-                _standState.LoopVideo = true;
-                _standState.AutoPlay = (_standItems.Count > 1);
+                sess.StandState.LoopVideo = true;
+                sess.StandState.AutoPlay = (sess.StandItems.Count > 1);
             }
 
-            _standPhaseEnteredAt = DateTime.UtcNow;
+            sess.StandPhaseEnteredAt = DateTime.UtcNow;
         }
 
         private LprCatalog LoadLprCatalog()
@@ -1765,23 +2236,23 @@ namespace DetectorQALab
             return cat;
         }
 
-        private void LaunchLprLocked(string title, string variantId)
+        private void LaunchLprLocked(ClientSession sess, string title, string variantId)
         {
-            _standState.ActiveFolderId = "";
-            _standState.ActiveFolderName = "Номера (LPR)";
-            _standState.ActivePresetId = "lpr";
-            _standState.ActiveVariantId = string.IsNullOrEmpty(variantId) ? (_standState.LprCountry == "ru" ? "ru_photos" : "all_photos") : variantId;
-            _standState.ActivePresetTitle = string.IsNullOrEmpty(title) ? "Номера (LPR)" : title;
-            _standState.ActiveKind = "lpr_animator";
-            _standState.AllowAudio = false;
-            _standState.SlideDurationSec = _standState.LprAnimDurationSec;
-            _standState.BlackGapSec = 0;
-            _standState.Paused = false;
+            sess.StandState.ActiveFolderId = "";
+            sess.StandState.ActiveFolderName = "Номера (LPR)";
+            sess.StandState.ActivePresetId = "lpr";
+            sess.StandState.ActiveVariantId = string.IsNullOrEmpty(variantId) ? (sess.StandState.LprCountry == "ru" ? "ru_photos" : "all_photos") : variantId;
+            sess.StandState.ActivePresetTitle = string.IsNullOrEmpty(title) ? "Номера (LPR)" : title;
+            sess.StandState.ActiveKind = "lpr_animator";
+            sess.StandState.AllowAudio = false;
+            sess.StandState.SlideDurationSec = sess.StandState.LprAnimDurationSec;
+            sess.StandState.BlackGapSec = 0;
+            sess.StandState.Paused = false;
 
             LprCatalog cat = LoadLprCatalog();
             List<MediaItem> matched = new List<MediaItem>();
-            string cid = string.IsNullOrEmpty(_standState.LprCountry) ? "ru" : _standState.LprCountry;
-            string ptype = string.IsNullOrEmpty(_standState.LprPlateType) ? "all" : _standState.LprPlateType;
+            string cid = string.IsNullOrEmpty(sess.StandState.LprCountry) ? "ru" : sess.StandState.LprCountry;
+            string ptype = string.IsNullOrEmpty(sess.StandState.LprPlateType) ? "all" : sess.StandState.LprPlateType;
             bool isGroupFilter = cid.StartsWith("group:", StringComparison.OrdinalIgnoreCase);
             string targetGroup = isGroupFilter ? cid.Substring(6) : "";
 
@@ -1796,7 +2267,7 @@ namespace DetectorQALab
             }
             if (!string.IsNullOrEmpty(niceCountryTitle))
             {
-                _standState.ActivePresetTitle = "Номера (LPR) — " + niceCountryTitle;
+                sess.StandState.ActivePresetTitle = "Номера (LPR) — " + niceCountryTitle;
             }
 
             foreach (LprPlateEntry p in cat.Plates)
@@ -1829,27 +2300,27 @@ namespace DetectorQALab
                 }
             }
 
-            _standItems = matched;
-            _standState.TotalItems = matched.Count;
+            sess.StandItems = matched;
+            sess.StandState.TotalItems = matched.Count;
             if (matched.Count > 0)
             {
-                _standState.CurrentIndex = 0;
-                _standState.CurrentItem = matched[0];
-                _standState.Mode = "show";
-                _standState.AutoPlay = (_standState.LprAnimMode != "static" || !_standState.LprLoopSingle);
-                _standState.AnimSeq++;
+                sess.StandState.CurrentIndex = 0;
+                sess.StandState.CurrentItem = matched[0];
+                sess.StandState.Mode = "show";
+                sess.StandState.AutoPlay = (sess.StandState.LprAnimMode != "static" || !sess.StandState.LprLoopSingle);
+                sess.StandState.AnimSeq++;
             }
             else
             {
-                _standState.CurrentIndex = -1;
-                _standState.CurrentItem = null;
-                _standState.Mode = "idle";
-                _standState.AutoPlay = false;
+                sess.StandState.CurrentIndex = -1;
+                sess.StandState.CurrentItem = null;
+                sess.StandState.Mode = "idle";
+                sess.StandState.AutoPlay = false;
             }
-            _standPhaseEnteredAt = DateTime.UtcNow;
+            sess.StandPhaseEnteredAt = DateTime.UtcNow;
         }
 
-        private void ApplyLprOptionsLocked(Dictionary<string, object> body, bool forceLaunch)
+        private void ApplyLprOptionsLocked(ClientSession sess, Dictionary<string, object> body, bool forceLaunch)
         {
             bool reloadList = forceLaunch;
             bool restartAnim = false;
@@ -1857,24 +2328,24 @@ namespace DetectorQALab
             if (body.ContainsKey("lprCountry"))
             {
                 string nc = JsonUtil.GetString(body, "lprCountry", "ru");
-                if (!string.Equals(_standState.LprCountry, nc, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(sess.StandState.LprCountry, nc, StringComparison.OrdinalIgnoreCase))
                 {
-                    _standState.LprCountry = nc;
+                    sess.StandState.LprCountry = nc;
                     reloadList = true;
                 }
             }
             if (body.ContainsKey("lprPlateType"))
             {
                 string nt = JsonUtil.GetString(body, "lprPlateType", "all");
-                if (!string.Equals(_standState.LprPlateType, nt, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(sess.StandState.LprPlateType, nt, StringComparison.OrdinalIgnoreCase))
                 {
-                    _standState.LprPlateType = nt;
+                    sess.StandState.LprPlateType = nt;
                     reloadList = true;
                 }
             }
             if (body.ContainsKey("lprAnimMode"))
             {
-                _standState.LprAnimMode = JsonUtil.GetString(body, "lprAnimMode", "approach");
+                sess.StandState.LprAnimMode = JsonUtil.GetString(body, "lprAnimMode", "approach");
                 restartAnim = true;
             }
             if (body.ContainsKey("lprAnimDurationSec"))
@@ -1882,8 +2353,8 @@ namespace DetectorQALab
                 double d;
                 if (double.TryParse(Convert.ToString(body["lprAnimDurationSec"]), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out d) && d >= 1.5 && d <= 30.0)
                 {
-                    _standState.LprAnimDurationSec = d;
-                    if (_standState.ActiveKind == "lpr_animator") _standState.SlideDurationSec = d;
+                    sess.StandState.LprAnimDurationSec = d;
+                    if (sess.StandState.ActiveKind == "lpr_animator") sess.StandState.SlideDurationSec = d;
                     restartAnim = true;
                 }
             }
@@ -1892,45 +2363,35 @@ namespace DetectorQALab
                 double sc;
                 if (double.TryParse(Convert.ToString(body["lprPlateScale"]), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out sc) && sc >= 0.4 && sc <= 2.0)
                 {
-                    _standState.LprPlateScale = sc;
+                    sess.StandState.LprPlateScale = sc;
                 }
             }
             if (body.ContainsKey("lprBackdrop"))
             {
-                _standState.LprBackdrop = JsonUtil.GetString(body, "lprBackdrop", "solid");
+                sess.StandState.LprBackdrop = JsonUtil.GetString(body, "lprBackdrop", "solid");
             }
             if (body.ContainsKey("lprBgColor"))
             {
-                _standState.LprBgColor = JsonUtil.GetString(body, "lprBgColor", "#ffffff");
+                sess.StandState.LprBgColor = JsonUtil.GetString(body, "lprBgColor", "#ffffff");
             }
             if (body.ContainsKey("lprLoopSingle"))
             {
-                _standState.LprLoopSingle = JsonUtil.GetBool(body, "lprLoopSingle", false);
+                sess.StandState.LprLoopSingle = JsonUtil.GetBool(body, "lprLoopSingle", false);
             }
 
-            if (reloadList || _standState.ActivePresetId != "lpr" || _standState.ActiveKind != "lpr_animator")
+            if (reloadList || sess.StandState.ActivePresetId != "lpr" || sess.StandState.ActiveKind != "lpr_animator")
             {
-                string varId = (_standState.LprCountry == "ru") ? "ru_photos" : "all_photos";
-                LaunchLprLocked("Номера (LPR)", varId);
+                string varId = (sess.StandState.LprCountry == "ru") ? "ru_photos" : "all_photos";
+                LaunchLprLocked(sess, "Номера (LPR)", varId);
             }
-            else if (_standState.ActiveKind == "lpr_animator")
+            else if (sess.StandState.ActiveKind == "lpr_animator")
             {
-                _standState.Mode = "show";
-                _standState.Paused = false;
-                _standState.AutoPlay = (_standState.LprAnimMode != "static" || !_standState.LprLoopSingle);
-                if (restartAnim) _standState.AnimSeq++;
-                _standPhaseEnteredAt = DateTime.UtcNow;
+                sess.StandState.Mode = "show";
+                sess.StandState.Paused = false;
+                sess.StandState.AutoPlay = (sess.StandState.LprAnimMode != "static" || !sess.StandState.LprLoopSingle);
+                if (restartAnim) sess.StandState.AnimSeq++;
+                sess.StandPhaseEnteredAt = DateTime.UtcNow;
             }
-        }
-
-        private StandState GetStandStateSnapshot()
-        {
-            lock (_standLock) { return CloneStandState(_standState); }
-        }
-
-        private List<MediaItem> GetStandItemsSnapshot()
-        {
-            lock (_standLock) { return new List<MediaItem>(_standItems); }
         }
 
         private static StandState CloneStandState(StandState s)
@@ -1968,7 +2429,7 @@ namespace DetectorQALab
             return c;
         }
 
-        private void HandleSse(HttpListenerContext ctx)
+        private void HandleSse(HttpListenerContext ctx, ClientSession sess)
         {
             HttpListenerResponse resp = ctx.Response;
             resp.StatusCode = 200;
@@ -1978,21 +2439,22 @@ namespace DetectorQALab
             resp.SendChunked = true;
 
             SseClient client = new SseClient(resp);
-            lock (_sseLock)
+            lock (sess.SseLock)
             {
-                _sseClients.Add(client);
+                sess.SseClients.Add(client);
             }
 
             try
             {
                 client.WriteRaw(": connected\n\n");
-                client.WriteRaw(FormatSse("status", JsonUtil.Serialize(_camera.GetStatus())));
-                client.WriteRaw(FormatSse("stand_state", JsonUtil.Serialize(GetStandStateSnapshot())));
+                client.WriteRaw(FormatSse("status", JsonUtil.Serialize(sess.Camera.GetStatus())));
+                client.WriteRaw(FormatSse("stand_state", JsonUtil.Serialize(sess.GetStandStateSnapshot())));
 
                 while (_running)
                 {
                     Thread.Sleep(10000);
                     if (!_running) break;
+                    sess.LastAccessUtc = DateTime.UtcNow;
                     client.WriteRaw(": ping\n\n");
                 }
             }
@@ -2001,43 +2463,11 @@ namespace DetectorQALab
             }
             finally
             {
-                lock (_sseLock)
+                lock (sess.SseLock)
                 {
-                    _sseClients.Remove(client);
+                    sess.SseClients.Remove(client);
                 }
                 client.Close();
-            }
-        }
-
-        private void BroadcastSse(string eventName, object payload)
-        {
-            string msg = FormatSse(eventName, JsonUtil.Serialize(payload));
-            List<SseClient> clients;
-            lock (_sseLock)
-            {
-                if (_sseClients.Count == 0) return;
-                clients = new List<SseClient>(_sseClients);
-            }
-
-            List<SseClient> dead = new List<SseClient>();
-            foreach (SseClient c in clients)
-            {
-                try
-                {
-                    c.WriteRaw(msg);
-                }
-                catch
-                {
-                    dead.Add(c);
-                }
-            }
-
-            if (dead.Count > 0)
-            {
-                lock (_sseLock)
-                {
-                    foreach (SseClient d in dead) _sseClients.Remove(d);
-                }
             }
         }
 
@@ -2334,13 +2764,15 @@ namespace DetectorQALab
                 }
                 _lanListeners.Clear();
             }
-            lock (_sseLock)
+            List<ClientSession> all;
+            lock (_sessionsLock)
             {
-                foreach (SseClient c in _sseClients)
-                {
-                    c.Close();
-                }
-                _sseClients.Clear();
+                all = new List<ClientSession>(_sessions.Values);
+                _sessions.Clear();
+            }
+            foreach (ClientSession s in all)
+            {
+                try { s.Dispose(); } catch { }
             }
             if (_listener != null)
             {

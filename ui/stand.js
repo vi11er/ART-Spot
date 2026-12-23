@@ -57,8 +57,17 @@
     btnUnlock.style.display = "none";
   };
 
+  const sidParam = (typeof URLSearchParams !== "undefined")
+    ? (new URLSearchParams(window.location.search).get("sid") || "")
+    : "";
+
+  function withSid(path) {
+    if (!sidParam) return path;
+    return path + (path.indexOf("?") >= 0 ? "&" : "?") + "sid=" + encodeURIComponent(sidParam);
+  }
+
   async function sendCmd(action) {
-    await fetch("/api/stand/command", {
+    await fetch(withSid("/api/stand/command"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: action })
@@ -267,7 +276,7 @@
 
   // Sync Layer 1: SSE
   function connectSse() {
-    const es = new EventSource("/api/stream");
+    const es = new EventSource(withSid("/api/stream"));
     es.addEventListener("stand_state", (e) => {
       lastSseUpdateMs = Date.now();
       try { renderState(JSON.parse(e.data)); } catch (_) {}
@@ -280,7 +289,7 @@
 
   // Sync Layer 2: Instant BroadcastChannel across same-origin windows
   if (typeof BroadcastChannel !== "undefined") {
-    const bc = new BroadcastChannel("detector_qa_lab_stand");
+    const bc = new BroadcastChannel(sidParam ? ("detector_qa_lab_stand_" + sidParam) : "detector_qa_lab_stand");
     bc.onmessage = (e) => {
       if (e && e.data) renderState(e.data);
     };
@@ -289,13 +298,13 @@
   // Sync Layer 3: Lightweight 600ms fallback poll so Stand NEVER freezes
   setInterval(() => {
     if (Date.now() - lastSseUpdateMs < 500) return;
-    fetch("/api/stand/state")
+    fetch(withSid("/api/stand/state"))
       .then((r) => r.json())
       .then((d) => { if (d && d.state) renderState(d.state); })
       .catch(() => {});
   }, 600);
 
-  fetch("/api/stand/state")
+  fetch(withSid("/api/stand/state"))
     .then((r) => r.json())
     .then((d) => renderState(d.state))
     .catch(() => {});

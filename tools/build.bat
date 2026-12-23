@@ -24,6 +24,8 @@ echo Building bin\DetectorQALab.exe (GUI)...
   /reference:System.Web.Extensions.dll ^
   /reference:System.Drawing.dll ^
   /reference:System.Windows.Forms.dll ^
+  /reference:System.IO.Compression.dll ^
+  /reference:System.IO.Compression.FileSystem.dll ^
   /reference:lib\Microsoft.Web.WebView2.Core.dll ^
   /reference:lib\Microsoft.Web.WebView2.WinForms.dll ^
   src\Models.cs ^
@@ -48,6 +50,8 @@ echo Building bin\DetectorQALab.Tui.exe (TUI + WEB Server)...
   /reference:System.Web.Extensions.dll ^
   /reference:System.Drawing.dll ^
   /reference:System.Windows.Forms.dll ^
+  /reference:System.IO.Compression.dll ^
+  /reference:System.IO.Compression.FileSystem.dll ^
   src\Models.cs ^
   src\AppLogger.cs ^
   src\ConfigStore.cs ^
