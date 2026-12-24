@@ -1698,7 +1698,7 @@ namespace DetectorQALab
             string s = (sub ?? "").ToLowerInvariant();
             if (s == "lpd" || s == "lpr" || s == "license_plate" || s == "lpr_detection" || s == "anpr") { det = "LPR"; detLabel = "LPR (Номера)"; }
             else if (s == "fd" || s == "face" || s == "face_detection") { det = "FD"; detLabel = "FD (Лица)"; }
-            else if (s == "pvd" || s == "pd" || s == "vd" || s == "pd_vd" || s == "human_vehicle" || s == "pedestrian_vehicle" || s == "people_vehicle_detection" || s == "multitarget") { det = "PD_VD"; detLabel = "PD&VD"; }
+            else if (s == "pvd" || s == "pd" || s == "vd" || s == "pd_vd" || s == "pdvd" || s == "pd&vd" || s == "human_vehicle" || s == "human_vehicle_detection" || s == "human_and_vehicle" || s == "pedestrian_vehicle" || s == "pedestrian_vehicle_detection" || s == "people_vehicle_detection" || s == "multitarget" || s == "multi_type" || s == "multi_type_detection") { det = "PD_VD"; detLabel = "PD&VD"; }
             else if (s == "lcd" || s == "line_crossing" || s == "line_crossing_detection") { det = "LCD"; detLabel = "LCD (Линия)"; }
             else if (s == "pid" || s == "perimeter" || s == "perimeter_intrusion" || s == "perimeter_intrusion_detection") { det = "PID"; detLabel = "PID (Периметр)"; }
             else if (s == "intrusion" || s == "intrusion_detection" || s == "pea") { det = "INTRUSION"; detLabel = "Intrusion (Вторжение)"; }
@@ -2020,7 +2020,7 @@ namespace DetectorQALab
                 else if (s == "rules")
                 {
                     HashSet<string> ruleDets = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                    { "PID", "LCD", "SOD", "INTRUSION", "ENTER_REGION", "EXIT_REGION" };
+                    { "PID", "LCD", "SOD", "INTRUSION", "ENTER_REGION", "EXIT_REGION", "PD_VD" };
                     _events.RemoveAll(delegate(StoredEvent e) { return ruleDets.Contains(e.Meta.Detector); });
                 }
                 else
@@ -2239,8 +2239,8 @@ namespace DetectorQALab
             Dictionary<string, object> aiSnap = new Dictionary<string, object>();
             aiSnap["PlateInfo"] = new object[] { plate };
 
-            string[] demoSubs = new string[] { "lcd", "intrusion", "region_entrance", "region_exiting", "sod" };
-            string[] demoRules = new string[] { "1", "2", "1", "1", "1" };
+            string[] demoSubs = new string[] { "lcd", "intrusion", "region_entrance", "region_exiting", "sod", "pd_vd" };
+            string[] demoRules = new string[] { "1", "2", "1", "1", "1", "1" };
             List<object> chAlarms = new List<object>();
             for (int i = 0; i < demoSubs.Length; i++)
             {

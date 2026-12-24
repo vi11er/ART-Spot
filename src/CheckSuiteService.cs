@@ -44,7 +44,8 @@ namespace DetectorQALab
             new DetectorDef("SOD", "SOD (Предметы)", "ObjectDetection", new string[] { "SOD", "StationaryObject", "Legacy" }, "/API/AI/Setup/SOD/Get", true),
             new DetectorDef("INTRUSION", "Intrusion (Вторжение)", "Intrusion", new string[] { "PEA", "IntrusionDetection" }, "/API/AI/Setup/Intrusion/Get", true),
             new DetectorDef("ENTER_REGION", "Entrance (Вход)", "EnterRegion", new string[] { "RegionEntrance", "Entrance" }, "/API/AI/Setup/RegionEntrance/Get", true),
-            new DetectorDef("EXIT_REGION", "Exiting (Выход)", "ExitRegion", new string[] { "RegionExiting", "Exiting" }, "/API/AI/Setup/RegionExiting/Get", true)
+            new DetectorDef("EXIT_REGION", "Exiting (Выход)", "ExitRegion", new string[] { "RegionExiting", "Exiting" }, "/API/AI/Setup/RegionExiting/Get", true),
+            new DetectorDef("PD_VD", "PD&VD (Люди и авто)", "HumanVehicle", new string[] { "PVD", "PD_VD", "PD&VD", "PD", "PedestrianVehicle", "HumanAndVehicle", "HumanVehicleDetection", "PedestrianAndVehicle", "PeopleVehicle" }, "/API/AI/Setup/PVD/Get", true)
         };
 
         public CheckSuiteService(RaysharpClient camera)
@@ -106,9 +107,9 @@ namespace DetectorQALab
                 cap.Label = def.Label;
                 cap.Ability = def.Ability;
 
+                string matchedKey = null;
                 if (chnSmartOk)
                 {
-                    string matchedKey = null;
                     if (smartStates.ContainsKey(def.Ability)) matchedKey = def.Ability;
                     else
                     {
@@ -140,10 +141,11 @@ namespace DetectorQALab
                 // Query SettingConfig/Get when supported or unknown (for fallback detection & active rules)
                 if (cap.Supported == "yes" || cap.Supported == "unknown")
                 {
+                    string queryAbility = matchedKey ?? def.Ability;
                     string setBody = JsonUtil.Serialize(new Dictionary<string, object>
                     {
                         { "version", "1.0" },
-                        { "data", new Dictionary<string, object> { { "channel", ch }, { "ability", def.Ability } } }
+                        { "data", new Dictionary<string, object> { { "channel", ch }, { "ability", queryAbility } } }
                     });
                     int sCode;
                     string sResp;
@@ -167,7 +169,7 @@ namespace DetectorQALab
                             cap.Enabled = ExtractDetectorSwitchState(sResp, ch, cap.ActiveRules);
                         }
                     }
-                    else if (cap.Supported == "unknown" && !string.IsNullOrEmpty(def.OldGetPath))
+                    else if (!string.IsNullOrEmpty(def.OldGetPath))
                     {
                         string oldBody = "{\"version\":\"1.0\",\"data\":{\"page_type\":\"ChannelConfig\"}}";
                         int oCode;
@@ -178,15 +180,21 @@ namespace DetectorQALab
                         bool gotOld = _camera.SendSessionRequest(def.OldGetPath, oldBody, 6000, out oCode, out oResp, out oHdr, out oErr, out oTo);
                         if (gotOld && oCode == 200 && !string.IsNullOrEmpty(oResp) && !IsApiFailed(oResp))
                         {
-                            cap.Supported = "yes";
-                            cap.Source = "OldAPI";
+                            if (cap.Supported == "unknown")
+                            {
+                                cap.Supported = "yes";
+                                cap.Source = "OldAPI";
+                            }
                             if (def.IsRuleTarget)
                             {
                                 ExtractActiveRules(oResp, ch, cap.ActiveRules);
                             }
-                            cap.Enabled = ExtractDetectorSwitchState(oResp, ch, cap.ActiveRules);
+                            if (!chnSmartOk)
+                            {
+                                cap.Enabled = ExtractDetectorSwitchState(oResp, ch, cap.ActiveRules);
+                            }
                         }
-                        else if (gotOld && (oCode == 400 || oCode == 404 || (oCode == 200 && IsApiFailed(oResp))))
+                        else if (cap.Supported == "unknown" && gotOld && (oCode == 400 || oCode == 404 || (oCode == 200 && IsApiFailed(oResp))))
                         {
                             cap.Supported = "no";
                             cap.Source = "OldAPI";
@@ -380,7 +388,9 @@ namespace DetectorQALab
                     if (!k.StartsWith("rule_number", StringComparison.OrdinalIgnoreCase)) continue;
                     Dictionary<string, object> r = ruleInfo[k] as Dictionary<string, object>;
                     if (r == null) continue;
-                    bool sw = JsonUtil.GetBool(r, "rule_switch", false);
+                    bool sw = r.ContainsKey("rule_switch")
+                        ? JsonUtil.GetBool(r, "rule_switch", false)
+                        : JsonUtil.GetBool(chObj, "switch", false);
                     if (sw)
                     {
                         string num = k.Substring("rule_number".Length);

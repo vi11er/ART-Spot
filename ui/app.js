@@ -7,7 +7,8 @@
     { key: "SOD", label: "SOD (Предметы)", subtypeHint: "sod", presetId: "sod" },
     { key: "INTRUSION", label: "Intrusion (Вторжение)", subtypeHint: "intrusion", presetId: "intrusion" },
     { key: "ENTER_REGION", label: "Entrance (Вход)", subtypeHint: "region_entrance", presetId: "enter_exit" },
-    { key: "EXIT_REGION", label: "Exiting (Выход)", subtypeHint: "region_exiting", presetId: "enter_exit" }
+    { key: "EXIT_REGION", label: "Exiting (Выход)", subtypeHint: "region_exiting", presetId: "enter_exit" },
+    { key: "PD_VD", label: "PD&VD (Люди и авто)", subtypeHint: "pd_vd", presetId: "pd_vd" }
   ];
 
   const LPR_MODES = [
@@ -465,7 +466,7 @@
       const enabledMap = {};
       st.EnabledDetectors.forEach((k) => { enabledMap[String(k || "").toUpperCase()] = true; });
       let capsChanged = false;
-      const syncKeys = ["LPR", "PID", "LCD", "SOD", "INTRUSION", "ENTER_REGION", "EXIT_REGION"];
+      const syncKeys = ["LPR", "PID", "LCD", "SOD", "INTRUSION", "ENTER_REGION", "EXIT_REGION", "PD_VD"];
       syncKeys.forEach((k) => {
         const cap = suiteState.caps[k];
         if (cap && cap.Supported === "yes") {
@@ -1379,7 +1380,7 @@
         thumb.innerHTML = '<img src="/api/media/file/' + esc(cur.Id) + '" />';
       } else if (cur.Kind === "video") {
         thumb.className = "stand-thumb";
-        thumb.innerHTML = '<video src="/api/media/file/' + esc(cur.Id) + '" muted loop playsinline></video>';
+        thumb.innerHTML = '<video src="/api/media/file/' + esc(cur.Id) + '" muted loop playsinline preload="auto"></video>';
       } else {
         thumb.className = "stand-thumb";
         thumb.innerHTML = '<div style="text-align:center;">🔊 Аудио<br/><span class="mono">' + esc(cur.FileName) + '</span></div>';
@@ -1631,7 +1632,11 @@
   }
 
   function getRuleEvents(key) {
-    return (state.events || []).filter((e) => e.Detector === key && !e.IsNoise);
+    return (state.events || []).filter((e) => {
+      if (e.Detector !== key || e.IsNoise) return false;
+      if (e.SourceKey && e.SourceKey !== "int_alarm" && e.SourceKey !== "int_alarm_ex") return false;
+      return true;
+    });
   }
 
   function getEnvLabel(inputId) {
@@ -1824,7 +1829,7 @@
       suiteState.selectedLprDetail = null;
       toast("События LPR очищены", "ok");
     } else if (sc === "rules") {
-      const ruleSet = { PID: 1, LCD: 1, SOD: 1, INTRUSION: 1, ENTER_REGION: 1, EXIT_REGION: 1 };
+      const ruleSet = { PID: 1, LCD: 1, SOD: 1, INTRUSION: 1, ENTER_REGION: 1, EXIT_REGION: 1, PD_VD: 1 };
       state.events = (state.events || []).filter((e) => !ruleSet[e.Detector]);
       suiteState.selectedRuleEvId = null;
       suiteState.selectedRuleDetail = null;
@@ -1884,7 +1889,7 @@
     });
     const nbRule = $("navRuleBadge");
     if (nbRule) {
-      nbRule.textContent = okCount + "/" + (totalAvail || 6);
+      nbRule.textContent = okCount + "/" + (totalAvail || RULE_TARGETS.length);
       nbRule.style.display = (okCount > 0 || RULE_TARGETS.some((t) => getRuleEvents(t.key).length > 0)) ? "inline-flex" : "none";
     }
     if ($("readerText") && (!state.status || !state.status.Connected)) {

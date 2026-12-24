@@ -1663,7 +1663,6 @@ namespace DetectorQALab
                         idx = Math.Max(0, Math.Min(sess.StandItems.Count - 1, idx));
                         sess.StandState.CurrentIndex = idx;
                         sess.StandState.CurrentItem = sess.StandItems[idx];
-                        sess.StandState.Paused = false;
                         sess.StandState.Mode = "show";
                         sess.StandState.AnimSeq++;
                         sess.StandPhaseEnteredAt = DateTime.UtcNow;
@@ -1676,7 +1675,6 @@ namespace DetectorQALab
                         int idx = (sess.StandState.CurrentIndex + 1) % sess.StandItems.Count;
                         sess.StandState.CurrentIndex = idx;
                         sess.StandState.CurrentItem = sess.StandItems[idx];
-                        sess.StandState.Paused = false;
                         sess.StandState.Mode = "show";
                         sess.StandState.AnimSeq++;
                         sess.StandPhaseEnteredAt = DateTime.UtcNow;
@@ -1689,7 +1687,6 @@ namespace DetectorQALab
                         int idx = (sess.StandState.CurrentIndex - 1 + sess.StandItems.Count) % sess.StandItems.Count;
                         sess.StandState.CurrentIndex = idx;
                         sess.StandState.CurrentItem = sess.StandItems[idx];
-                        sess.StandState.Paused = false;
                         sess.StandState.Mode = "show";
                         sess.StandState.AnimSeq++;
                         sess.StandPhaseEnteredAt = DateTime.UtcNow;

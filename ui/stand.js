@@ -37,6 +37,18 @@
   document.addEventListener("mousemove", showHudTemporarily);
   document.addEventListener("mousedown", showHudTemporarily);
 
+  vidEl.addEventListener("loadedmetadata", () => {
+    if (lastPaused) {
+      try {
+        if (vidEl.currentTime === 0) vidEl.currentTime = 0.001;
+      } catch (_) {}
+      vidEl.pause();
+    }
+  });
+  vidEl.addEventListener("loadeddata", () => {
+    if (lastPaused) vidEl.pause();
+  });
+
   function toggleFullscreen() {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
@@ -234,8 +246,10 @@
     } else if (item.Kind === "video") {
       currentAllowAudio = !!st.AllowAudio;
       if (vidEl.getAttribute("data-src") !== mediaUrl) {
+        vidEl.preload = "auto";
         vidEl.src = mediaUrl;
         vidEl.setAttribute("data-src", mediaUrl);
+        try { vidEl.load(); } catch (_) {}
       }
       vidEl.loop = st.LoopVideo !== false;
       vidEl.muted = !currentAllowAudio;
