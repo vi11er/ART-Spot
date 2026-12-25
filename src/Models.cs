@@ -133,6 +133,14 @@ namespace DetectorQALab
         public string SubscribeMode { get; set; }
         public double SlideDurationSec { get; set; }
         public double BlackGapSec { get; set; }
+        public string LprAnimMode { get; set; }
+        public double LprAnimDurationSec { get; set; }
+        public double LprPlateScale { get; set; }
+        public string LprBgColor { get; set; }
+        public string LprCountry { get; set; }
+        public string LprPlateType { get; set; }
+        public bool LprLoopSingle { get; set; }
+        public Dictionary<string, string> FavoriteVariants { get; set; }
 
         public AppConfig()
         {
@@ -146,6 +154,14 @@ namespace DetectorQALab
             SubscribeMode = "extended";
             SlideDurationSec = 5.0;
             BlackGapSec = 2.0;
+            LprAnimMode = "approach";
+            LprAnimDurationSec = 5.0;
+            LprPlateScale = 1.0;
+            LprBgColor = "road";
+            LprCountry = "ru";
+            LprPlateType = "all";
+            LprLoopSingle = false;
+            FavoriteVariants = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
     }
 
@@ -354,6 +370,7 @@ namespace DetectorQALab
         public int ItemCount { get; set; }
         public bool Available { get; set; }
         public bool IsCustom { get; set; }
+        public bool IsFavorite { get; set; }
 
         public PresetVariant()
         {
@@ -506,8 +523,8 @@ namespace DetectorQALab
             LprAnimMode = "approach";
             LprAnimDurationSec = 5.0;
             LprPlateScale = 1.0;
-            LprBackdrop = "solid";
-            LprBgColor = "#ffffff";
+            LprBackdrop = "road";
+            LprBgColor = "road";
             LprCountry = "ru";
             LprPlateType = "all";
             AnimSeq = 0;

@@ -12,15 +12,10 @@
   ];
 
   const LPR_MODES = [
-    { id: "approach", label: "🚗 Приближение" },
-    { id: "snake", label: "🐍 Змейка" },
-    { id: "rotate", label: "🔄 Поворот" },
-    { id: "angle_approach", label: "📐 Приближение+Угол" },
-    { id: "barrier_stop", label: "🚧 Шлагбаум" },
-    { id: "drive_lr", label: "➡ Слева направо" },
-    { id: "drive_rl", label: "⬅ Справа налево" },
-    { id: "night_glow", label: "🌙 Ночной (фары)" },
-    { id: "static", label: "🖼 Статика" }
+    { id: "approach", label: "Приближение" },
+    { id: "rotate", label: "Поворот" },
+    { id: "night_glow", label: "Ночной" },
+    { id: "static", label: "Статика" }
   ];
 
   const LPR_SPEEDS = [
@@ -36,20 +31,40 @@
   ];
 
   const LPR_BACKDROPS = [
+    { id: "road", label: "Асфальт" },
     { id: "#ffffff", label: "Белый" },
     { id: "#6b7280", label: "Серый" },
-    { id: "road", label: "Асфальт" },
     { id: "#000000", label: "Чёрный" }
   ];
 
   const LPR_REGIONS = [
-    { id: "all", label: "🌍 Все" },
-    { id: "ru", label: "🇷🇺 Россия" },
-    { id: "group:cis", label: "🏳️ СНГ" },
-    { id: "group:arab", label: "🕌 Арабские" },
-    { id: "us", label: "🇺🇸 США" },
-    { id: "group:europe", label: "🇪🇺 Европа" }
+    { id: "all", label: "Все" },
+    { id: "ru", label: "Россия" },
+    { id: "group:cis", label: "СНГ" },
+    { id: "group:arab", label: "Арабские" },
+    { id: "us", label: "США" },
+    { id: "group:europe", label: "Европа" }
   ];
+
+  const SVG_PLAY = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+  const SVG_PLAY_LG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><polygon points="7 4 20 12 7 20 7 4"></polygon></svg>';
+  const SVG_PAUSE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>';
+  const SVG_PAUSE_LG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>';
+  const SVG_OK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  const SVG_FAIL = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+  const SVG_WARN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+  const SVG_INFO = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="8.01"></line><line x1="12" y1="12" x2="12" y2="16"></line></svg>';
+  const SVG_EYE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+  const SVG_EYE_OFF = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+  const SVG_X = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+  const SVG_AUDIO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+  const SVG_STAND_PLAY = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7 5 19 12 7 19 7 5"></polygon></svg>';
+  const SVG_STAR_FILLED = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+  const SVG_STAR_OUTLINE = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+
+  function cleanVariantLabel(label) {
+    return String(label || "").replace(/\s*\(zen_[A-Za-z0-9_-]+\)\s*$/i, "").trim();
+  }
 
   const GROUP_NAMES = {
     regions: "Регионы",
@@ -158,30 +173,67 @@
       if (e.target === backdrop) backdrop.classList.remove("open");
     });
   });
+  function toggleCamPopover(force) {
+    const pop = $("camPopover");
+    const btn = $("btnCamPopover");
+    if (!pop || !btn) return;
+    const open = typeof force === "boolean" ? force : !pop.classList.contains("open");
+    pop.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  if ($("btnCamPopover")) {
+    $("btnCamPopover").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleCamPopover();
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const pop = $("camPopover");
+    const wrap = e.target.closest ? e.target.closest(".cam-popover-wrap") : null;
+    if (pop && pop.classList.contains("open") && !wrap) {
+      toggleCamPopover(false);
+    }
+  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+      toggleCamPopover(false);
+      return;
+    }
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    if (document.querySelector(".modal-backdrop.open")) return;
+    const pop = $("camPopover");
+    if (pop && pop.classList.contains("open")) return;
+    const standTab = $("tab-stand");
+    if (!standTab || !standTab.classList.contains("active")) return;
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      sendStandCommand({ action: "next" });
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      sendStandCommand({ action: "prev" });
     }
   });
 
   // ==================== THEME & TABS ====================
   const THEME_LABELS = {
-    violet: "Фиолетовая",
-    emerald: "Изумрудная",
-    ocean: "Океан",
-    slate: "Сланец",
     dark: "Тёмная",
     light: "Светлая"
   };
 
   function applyTheme(theme) {
-    let t = theme === "obsidian" ? "violet" : theme;
-    if (!THEME_LABELS[t]) t = "dark";
+    const t = theme === "light" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", t);
     try { localStorage.setItem("dqalab_theme_v2", t); } catch (_) {}
     document.querySelectorAll(".theme-opt").forEach((b) => {
       b.classList.toggle("active", b.dataset.themeSet === t);
     });
+    const quickBtn = $("btnQuickTheme");
+    if (quickBtn) {
+      quickBtn.setAttribute("data-tip", t === "dark" ? "Светлая тема" : "Тёмная тема");
+    }
     fetch("/api/ui/theme", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -191,6 +243,12 @@
   document.querySelectorAll(".theme-opt").forEach((b) => {
     b.addEventListener("click", () => applyTheme(b.dataset.themeSet));
   });
+  if ($("btnQuickTheme")) {
+    $("btnQuickTheme").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+  }
   applyTheme(document.documentElement.getAttribute("data-theme") || "dark");
 
   // ==================== OPTIONAL NEW YEAR MODE (SNOW & WINTER LOGO) ====================
@@ -303,6 +361,36 @@
   });
 
   // ==================== CAMERA BAR ====================
+  function updateCamPill() {
+    const dot = $("camStatusDot");
+    const txt = $("camPillText");
+    const btn = $("btnCamPopover");
+    if (!dot || !txt || !btn) return;
+    const st = state.status || {};
+    const sel = $("camProfileSelect");
+    const cams = (state.config && state.config.Cameras) || [];
+    const selCam = sel ? cams.find((c) => c.Id === sel.value) : null;
+    const ip = ($("camIp") && $("camIp").value.trim()) || st.CameraIp || (selCam && selCam.Ip) || "";
+    const labelName = (st.Connected && (st.DeviceModel || st.DeviceType)) || (selCam && selCam.Name) || "";
+
+    if (st.Connecting) {
+      dot.className = "dot dot-yellow";
+      txt.textContent = ip ? ("Подключение · " + ip) : "Подключение...";
+    } else if (st.Connected) {
+      dot.className = "dot dot-green";
+      txt.textContent = (labelName && labelName !== ip) ? (labelName + " · " + ip) : (ip || "Подключено");
+    } else if (st.LastError) {
+      dot.className = "dot dot-red";
+      txt.textContent = ip ? ("Ошибка · " + ip) : "Ошибка камеры";
+    } else {
+      dot.className = "dot";
+      txt.textContent = (labelName && ip && labelName !== ip)
+        ? (labelName + " · " + ip)
+        : (ip || "Подключить камеру");
+    }
+    btn.title = txt.textContent;
+  }
+
   function renderCameraProfiles() {
     const sel = $("camProfileSelect");
     const cams = (state.config && state.config.Cameras) || [];
@@ -318,6 +406,7 @@
       sel.value = curVal;
       fillCameraInputs(cams.find((c) => c.Id === curVal));
     }
+    updateCamPill();
   }
 
   function fillCameraInputs(cam) {
@@ -327,6 +416,7 @@
     $("camPort").value = cam.Port || 80;
     $("camUser").value = cam.Username || "admin";
     $("camPass").value = cam.Password || "";
+    updateCamPill();
   }
 
   $("camProfileSelect").addEventListener("change", () => {
@@ -334,7 +424,9 @@
     const cams = (state.config && state.config.Cameras) || [];
     const cam = cams.find((c) => c.Id === id);
     if (cam) fillCameraInputs(cam);
+    else updateCamPill();
   });
+  if ($("camIp")) $("camIp").addEventListener("input", updateCamPill);
 
   $("btnSaveCam").addEventListener("click", async () => {
     const ip = $("camIp").value.trim();
@@ -424,6 +516,7 @@
   });
 
   function applyStatus(st) {
+    const wasConnected = !!(state.status && state.status.Connected);
     state.status = st || {};
     const btnConn = $("btnConnect");
     const pollBtns = [$("btnLprTogglePoll"), $("btnRuleTogglePoll")].filter(Boolean);
@@ -437,6 +530,7 @@
       btnConn.className = "btn btn-danger";
       pollBtns.forEach((b) => { b.disabled = false; });
       syncEnvFromStatus(st);
+      if (!wasConnected) toggleCamPopover(false);
     } else {
       btnConn.textContent = "Подключиться";
       btnConn.className = "btn btn-primary";
@@ -445,10 +539,10 @@
 
     pollBtns.forEach((b) => {
       if (st.Polling) {
-        b.textContent = "⏸ Стоп опроса";
+        b.innerHTML = SVG_PAUSE + "<span>Стоп опроса</span>";
         b.className = "btn btn-warn btn-sm";
       } else {
-        b.textContent = "▶ Старт опроса";
+        b.innerHTML = SVG_PLAY + "<span>Старт опроса</span>";
         b.className = "btn btn-success btn-sm";
       }
     });
@@ -460,7 +554,10 @@
     $("camModelText").textContent = st.Connected ? parts.join(" · ") : "";
     $("hbText").textContent = "";
     $("errText").textContent = st.LastError || "";
-    $("readerText").textContent = state.events.length > 0 ? ("Событий: " + state.events.length) : "";
+    const evTxt = state.events.length > 0 ? ("Событий: " + state.events.length) : "";
+    if ($("readerText")) $("readerText").textContent = evTxt;
+    if ($("standEventStat")) $("standEventStat").textContent = evTxt;
+    updateCamPill();
 
     if (st.Connected && st.HasEnabledSnapshot && Array.isArray(st.EnabledDetectors)) {
       const enabledMap = {};
@@ -588,7 +685,7 @@
     card.title = p.Description || "";
     card.onclick = () => launchPreset(p.Id, "");
 
-    const defVar = (p.Variants && p.Variants[0]) || null;
+    const defVar = (p.Variants || []).find((v) => v.IsFavorite) || (p.Variants && p.Variants[0]) || null;
     const cList = (state.lprCatalog && state.lprCatalog.Countries) || [];
     const cCount = Math.max(0, cList.filter((c) => c.Id !== "all").length);
     const pCount = (state.lprCatalog && state.lprCatalog.Plates && state.lprCatalog.Plates.length) || 0;
@@ -599,13 +696,19 @@
 
     const ico = PRESET_ICONS[p.Id] || DEFAULT_PRESET_ICON;
 
+    const rawDefLabel = defVar ? defVar.Label : "";
+    const defLabel = cleanVariantLabel(rawDefLabel);
+    const hasMultiVars = (p.Variants && p.Variants.length > 1);
+    const starHtml = (hasMultiVars && defVar && defVar.IsFavorite)
+      ? '<span class="preset-fav-star" title="Избранное видео по умолчанию">' + SVG_STAR_FILLED + '</span>'
+      : '';
     card.innerHTML =
       '<div class="preset-head">' +
         '<span class="preset-icon-badge">' + ico.svg + '</span>' +
         '<span class="pill pill-code">' + esc(p.Code) + '</span>' +
       '</div>' +
       '<div class="preset-title">' + esc(p.Title) + '</div>' +
-      '<div class="preset-foot">▶ ' + esc(defVar ? defVar.Label : "") + ' · ' + esc(countBadge) + '</div>';
+      '<div class="preset-foot" title="' + esc(rawDefLabel + ' · ' + countBadge) + '">' + starHtml + esc(defLabel) + ' · ' + esc(countBadge) + '</div>';
 
     return card;
   }
@@ -630,15 +733,10 @@
       h1.className = "preset-section-head";
       h1.innerHTML =
         '<span class="section-title-group">' +
-          '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg>' +
+          '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" style="color:var(--time);"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg>' +
           '<span>Детекторы</span>' +
         '</span>' +
-        '<span class="inline-row" style="gap:6px;">' +
-          '<button type="button" class="btn-section-add" id="btnQuickNewDetector">+ Свой</button>' +
-          '<span class="pill">' + detectorsList.length + '</span>' +
-        '</span>';
-      const addBtn = h1.querySelector("#btnQuickNewDetector");
-      if (addBtn) addBtn.onclick = () => openCustomFilesModal("custom-new-detector");
+        '<span class="pill">' + detectorsList.length + '</span>';
       container.appendChild(h1);
 
       const g1 = document.createElement("div");
@@ -654,7 +752,7 @@
       h2.className = "preset-section-head";
       h2.innerHTML =
         '<span class="section-title-group">' +
-          '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>' +
+          '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" style="color:var(--time);"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>' +
           '<span>Атрибуты</span>' +
         '</span>' +
         '<span class="pill">' + extraList.length + '</span>';
@@ -679,6 +777,22 @@
     });
   }
 
+  async function setFavoriteVariant(presetId, variantId, label) {
+    try {
+      const res = await api("/api/presets/favorite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ presetId: presetId, variantId: variantId })
+      });
+      if (res && res.presets) state.presets = res.presets;
+      renderPresetsGrid();
+      renderActivePresetConsole(state.standState);
+      toast("Избранное: " + label, "ok");
+    } catch (e) {
+      toast("Ошибка сохранения избранного: " + e.message, "err");
+    }
+  }
+
   function renderActivePresetConsole(st) {
     const preset = (state.presets || []).find((p) => p.Id === st.ActivePresetId);
     const wrap = $("variantsWrap");
@@ -695,31 +809,53 @@
         subEl.textContent = preset.Code + " · " + modeTxt;
       }
       if (preset.Id !== "lpr") {
+        const showStars = (preset.Variants || []).length > 1;
         (preset.Variants || []).forEach((v) => {
-          if (v.IsCustom) {
+          const cleanLbl = cleanVariantLabel(v.Label);
+          const dispLabel = cleanLbl + (v.ItemCount > 1 ? (" (" + v.ItemCount + ")") : "");
+          const isActive = st.ActiveVariantId === v.Id;
+          if (showStars || v.IsCustom) {
             const chipWrap = document.createElement("span");
             chipWrap.className = "variant-chip-wrap";
             const btn = document.createElement("button");
-            btn.className = "variant-btn has-del" + (st.ActiveVariantId === v.Id ? " active" : "");
+            btn.className = "variant-btn has-side" + (isActive ? " active" : "");
             btn.disabled = !v.Available;
-            btn.textContent = v.Label + (v.ItemCount > 1 ? (" (" + v.ItemCount + ")") : "");
+            btn.textContent = dispLabel;
+            btn.title = v.Label;
             btn.onclick = () => launchPreset(preset.Id, v.Id);
-            const del = document.createElement("button");
-            del.className = "variant-del-x";
-            del.textContent = "×";
-            del.title = "Удалить свой вариант";
-            del.onclick = (e) => {
-              e.stopPropagation();
-              deleteCustomVariant(preset.Id, v.Id, v.Label);
-            };
             chipWrap.appendChild(btn);
-            chipWrap.appendChild(del);
+
+            if (showStars) {
+              const starBtn = document.createElement("button");
+              starBtn.type = "button";
+              starBtn.className = "variant-star-btn" + (v.IsFavorite ? " is-fav" : "") + (isActive ? " parent-active" : "") + (v.IsCustom ? " mid" : "");
+              starBtn.innerHTML = v.IsFavorite ? SVG_STAR_FILLED : SVG_STAR_OUTLINE;
+              starBtn.title = v.IsFavorite ? "Избранное видео по умолчанию" : "Сделать избранным по умолчанию";
+              starBtn.onclick = (e) => {
+                e.stopPropagation();
+                setFavoriteVariant(preset.Id, v.Id, cleanLbl);
+              };
+              chipWrap.appendChild(starBtn);
+            }
+
+            if (v.IsCustom) {
+              const del = document.createElement("button");
+              del.className = "variant-del-x";
+              del.innerHTML = SVG_X;
+              del.title = "Удалить свой вариант";
+              del.onclick = (e) => {
+                e.stopPropagation();
+                deleteCustomVariant(preset.Id, v.Id, v.Label);
+              };
+              chipWrap.appendChild(del);
+            }
             wrap.appendChild(chipWrap);
           } else {
             const btn = document.createElement("button");
-            btn.className = "variant-btn" + (st.ActiveVariantId === v.Id ? " active" : "");
+            btn.className = "variant-btn" + (isActive ? " active" : "");
             btn.disabled = !v.Available;
-            btn.textContent = v.Label + (v.ItemCount > 1 ? (" (" + v.ItemCount + ")") : "");
+            btn.textContent = dispLabel;
+            btn.title = v.Label;
             btn.onclick = () => launchPreset(preset.Id, v.Id);
             wrap.appendChild(btn);
           }
@@ -858,7 +994,7 @@
 
     const bgWrap = $("lprBackdropPills");
     bgWrap.innerHTML = "";
-    const curBg = st.LprBgColor || "#ffffff";
+    const curBg = st.LprBgColor || "road";
     LPR_BACKDROPS.forEach((bg) => {
       const b = document.createElement("button");
       b.className = "variant-btn" + (curBg.toLowerCase() === bg.id.toLowerCase() ? " active" : "");
@@ -964,8 +1100,8 @@
           row.className = "custom-item-row";
           row.innerHTML = '<span class="custom-item-meta"><b>' + esc(preset.Title) + '</b> → ' + esc(variant.Label) + ' <span class="muted">(' + variant.ItemCount + ')</span></span>';
           const del = document.createElement("button");
-          del.className = "btn btn-sm btn-icon";
-          del.textContent = "✕";
+          del.className = "btn btn-sm btn-icon btn-icon-danger";
+          del.innerHTML = SVG_X;
           del.onclick = () => deleteCustomVariant(preset.Id, variant.Id, variant.Label);
           row.appendChild(del);
           cvList.appendChild(row);
@@ -986,8 +1122,8 @@
           const cnt = (p.Variants || []).reduce((acc, v) => acc + (v.ItemCount || 0), 0);
           row.innerHTML = '<span class="custom-item-meta"><b>' + esc(p.Title) + '</b> <span class="pill pill-code">' + esc(p.Code) + '</span> <span class="muted">(' + cnt + ' шт.)</span></span>';
           const del = document.createElement("button");
-          del.className = "btn btn-sm btn-icon";
-          del.textContent = "✕";
+          del.className = "btn btn-sm btn-icon btn-icon-danger";
+          del.innerHTML = SVG_X;
           del.onclick = () => deleteCustomPreset(p.Id, p.Title);
           row.appendChild(del);
           cpList.appendChild(row);
@@ -1157,8 +1293,8 @@
       row.className = "root-item";
       row.innerHTML = '<span class="root-path" title="' + esc(r) + '">' + esc(r) + '</span>';
       const del = document.createElement("button");
-      del.className = "btn btn-sm btn-icon";
-      del.textContent = "✕";
+      del.className = "btn btn-sm btn-icon btn-icon-danger";
+      del.innerHTML = SVG_X;
       del.title = "Убрать папку из списка";
       del.onclick = async () => {
         const res = await api("/api/media/roots/remove", {
@@ -1313,22 +1449,39 @@
     const btnPlay = $("btnStandPlay");
     const btnStop = $("btnStandStop");
     const btnPausePlay = $("btnStandPausePlay");
-    if (btnPlay) btnPlay.className = "btn btn-sm" + (isAutoRunning ? " btn-primary" : "");
-    if (btnStop) btnStop.className = "btn btn-sm" + (isIdle ? " btn-primary" : "");
+    if (btnPlay) btnPlay.className = "btn btn-sm transport-auto" + (isAutoRunning ? " btn-primary" : "");
+    if (btnStop) btnStop.className = "icon-btn transport-ico" + (isIdle ? " btn-stop-active" : "");
     if (btnPausePlay) {
       btnPausePlay.disabled = isIdle;
       if (isPaused) {
-        btnPausePlay.textContent = "▶ Плей";
-        btnPausePlay.className = "btn btn-sm btn-warn";
+        btnPausePlay.innerHTML = SVG_PLAY_LG;
+        btnPausePlay.title = "Продолжить";
+        btnPausePlay.setAttribute("aria-label", "Продолжить");
+        btnPausePlay.className = "transport-circle is-paused";
       } else {
-        btnPausePlay.textContent = "⏸ Пауза";
-        btnPausePlay.className = "btn btn-sm";
+        btnPausePlay.innerHTML = SVG_PAUSE_LG;
+        btnPausePlay.title = "Пауза";
+        btnPausePlay.setAttribute("aria-label", "Пауза");
+        btnPausePlay.className = "transport-circle";
       }
     }
 
-    $("standCurIndex").textContent = (st.TotalItems > 0 && st.CurrentIndex >= 0)
-      ? ((st.CurrentIndex + 1) + " / " + st.TotalItems)
-      : "0 / 0";
+    let idxText = "0 / 0";
+    if (st.TotalItems > 1 && st.CurrentIndex >= 0) {
+      idxText = (st.CurrentIndex + 1) + " / " + st.TotalItems;
+    } else if (st.ActivePresetId) {
+      const activeP = (state.presets || []).find((p) => p.Id === st.ActivePresetId);
+      const availVars = activeP && activeP.Variants ? activeP.Variants.filter((v) => v.Available) : [];
+      if (availVars.length > 1) {
+        const vi = Math.max(0, availVars.findIndex((v) => v.Id === st.ActiveVariantId));
+        idxText = (vi + 1) + " / " + availVars.length;
+      } else if (st.TotalItems > 0 && st.CurrentIndex >= 0) {
+        idxText = (st.CurrentIndex + 1) + " / " + st.TotalItems;
+      }
+    } else if (st.TotalItems > 0 && st.CurrentIndex >= 0) {
+      idxText = (st.CurrentIndex + 1) + " / " + st.TotalItems;
+    }
+    $("standCurIndex").textContent = idxText;
 
     const cur = st.CurrentItem;
     $("standCurFile").textContent = cur ? cur.FileName : "—";
@@ -1383,7 +1536,7 @@
         thumb.innerHTML = '<video src="/api/media/file/' + esc(cur.Id) + '" muted loop playsinline preload="auto"></video>';
       } else {
         thumb.className = "stand-thumb";
-        thumb.innerHTML = '<div style="text-align:center;">🔊 Аудио<br/><span class="mono">' + esc(cur.FileName) + '</span></div>';
+        thumb.innerHTML = '<div class="thumb-idle">' + SVG_AUDIO + '<span>Аудио · <span class="mono">' + esc(cur.FileName) + '</span></span></div>';
       }
     }
     const thumbVid = thumb.querySelector("video");
@@ -1401,13 +1554,19 @@
     renderActivePresetConsole(st);
   }
 
-  $("btnStandPlay").onclick = () => sendStandCommand({
-    action: "play",
-    slideDurationSec: parseFloat($("inpSlideSec").value) || 5,
-    blackGapSec: parseFloat($("inpBlackSec").value) || 0,
-    loopVideo: $("chkLoopVideo").checked,
-    showOverlayLabel: $("chkShowLabel").checked
-  });
+  function readTimingPayload(action) {
+    const sd = parseFloat($("inpSlideSec").value);
+    const bg = parseFloat($("inpBlackSec").value);
+    return {
+      action: action,
+      slideDurationSec: isNaN(sd) ? 5 : sd,
+      blackGapSec: isNaN(bg) ? 2 : Math.max(0, bg),
+      loopVideo: $("chkLoopVideo").checked,
+      showOverlayLabel: $("chkShowLabel").checked
+    };
+  }
+
+  $("btnStandPlay").onclick = () => sendStandCommand(readTimingPayload("play"));
   $("btnStandStop").onclick = () => sendStandCommand({ action: "stop" });
   $("btnStandPausePlay").onclick = () => sendStandCommand({ action: "toggle_pause" });
   $("btnStandPrev").onclick = () => sendStandCommand({ action: "prev" });
@@ -1424,15 +1583,7 @@
   });
 
   ["inpSlideSec", "inpBlackSec", "chkLoopVideo", "chkShowLabel"].forEach((id) => {
-    $(id).addEventListener("change", () => {
-      sendStandCommand({
-        action: "settings",
-        slideDurationSec: parseFloat($("inpSlideSec").value) || 5,
-        blackGapSec: parseFloat($("inpBlackSec").value) || 0,
-        loopVideo: $("chkLoopVideo").checked,
-        showOverlayLabel: $("chkShowLabel").checked
-      });
-    });
+    $(id).addEventListener("change", () => sendStandCommand(readTimingPayload("settings")));
   });
 
   function openStandWindow() {
@@ -1441,10 +1592,12 @@
   }
   if ($("btnOpenStand")) $("btnOpenStand").onclick = openStandWindow;
   if ($("btnOpenStand2")) $("btnOpenStand2").onclick = openStandWindow;
-  $("btnCopyStandUrl").onclick = () => {
-    copyText(getStandUrl());
-    toast("Ссылка /stand скопирована", "ok");
-  };
+  if ($("btnCopyStandUrl")) {
+    $("btnCopyStandUrl").onclick = () => {
+      copyText(getStandUrl());
+      toast("Ссылка /stand скопирована", "ok");
+    };
+  }
 
   // ==================== SETTINGS & CAMERA IMPORT/EXPORT ====================
   function openSettingsModal() {
@@ -1892,9 +2045,11 @@
       nbRule.textContent = okCount + "/" + (totalAvail || RULE_TARGETS.length);
       nbRule.style.display = (okCount > 0 || RULE_TARGETS.some((t) => getRuleEvents(t.key).length > 0)) ? "inline-flex" : "none";
     }
+    const evTxt = state.events.length > 0 ? ("Событий: " + state.events.length) : "";
     if ($("readerText") && (!state.status || !state.status.Connected)) {
-      $("readerText").textContent = state.events.length > 0 ? ("Событий: " + state.events.length) : "";
+      $("readerText").textContent = evTxt;
     }
+    if ($("standEventStat")) $("standEventStat").textContent = evTxt;
   }
 
   // ---- LPR BBox ----
@@ -1932,7 +2087,7 @@
           suiteState.selectedLprId = null;
           suiteState.selectedLprDetail = null;
         } else {
-          listEl.innerHTML = '<div class="empty-box" style="padding:14px;">Запустите стенд с номерами, загрузите <b>.pcapng</b> или нажмите <b>«✨ Демо»</b>.</div>';
+          listEl.innerHTML = '<div class="empty-box" style="padding:18px;">Запустите стенд с номерами, загрузите <b>.pcapng</b> или нажмите <b>«Демо»</b>.</div>';
         }
       } else {
         listEl.innerHTML = "";
@@ -1985,7 +2140,7 @@
     if (!host) return;
 
     if (suiteState.lprAbsent) {
-      host.innerHTML = '<div class="chk-row"><span class="chk-name">ℹ На этой камере нет детектора LPR</span><span class="chk-val">N/A</span></div>';
+      host.innerHTML = '<div class="chk-row"><span class="chk-name"><span class="chk-ico">' + SVG_INFO + '</span>На этой камере нет детектора LPR</span><span class="chk-val">N/A</span></div>';
       if (overall) { overall.className = "pill"; overall.textContent = "Нет LPR"; }
       if (btnSave) btnSave.disabled = true;
       return;
@@ -2008,33 +2163,33 @@
     const m = se.Meta;
     const b = m.BBox || {};
 
-    const r1 = { cls: "chk-ok", ico: "✅", txt: (m.Attributes && m.Attributes.SnapId) || "OK" };
+    const r1 = { cls: "chk-ok", ico: SVG_OK, txt: (m.Attributes && m.Attributes.SnapId) || "OK" };
     const r2 = b.HasBox && b.Format === "TopLeft+BottomRight"
-      ? { cls: "chk-ok", ico: "✅", txt: b.RawTopLeft + " → " + b.RawBottomRight }
+      ? { cls: "chk-ok", ico: SVG_OK, txt: b.RawTopLeft + " → " + b.RawBottomRight }
       : b.HasEmptyCoords
-        ? { cls: "chk-fail", ico: "❌", txt: "Пусто: " + (b.RawTopLeft || "( , )") }
+        ? { cls: "chk-fail", ico: SVG_FAIL, txt: "Пусто: " + (b.RawTopLeft || "( , )") }
         : b.Format === "SinglePoint"
-          ? { cls: "chk-fail", ico: "❌", txt: "Только старый PicCoordinate" }
-          : { cls: "chk-fail", ico: "❌", txt: "Нет полей TL/BR" };
+          ? { cls: "chk-fail", ico: SVG_FAIL, txt: "Только старый PicCoordinate" }
+          : { cls: "chk-fail", ico: SVG_FAIL, txt: "Нет полей TL/BR" };
 
     const r3 = b.HasBox
-      ? (b.InBounds ? { cls: "chk-ok", ico: "✅", txt: b.Width + "×" + b.Height + " px" } : { cls: "chk-fail", ico: "❌", txt: "Выход за кадр" })
-      : { cls: "chk-wait", ico: "—", txt: "—" };
+      ? (b.InBounds ? { cls: "chk-ok", ico: SVG_OK, txt: b.Width + "×" + b.Height + " px" } : { cls: "chk-fail", ico: SVG_FAIL, txt: "Выход за кадр" })
+      : { cls: "chk-wait", ico: "", txt: "—" };
 
     const hasBothBg = m.DeclaredWidth > 0 && m.ActualWidth > 0;
     const r4 = !m.HasSnapshot
-      ? { cls: "chk-warn", ico: "⚠", txt: "Нет BgImg" }
+      ? { cls: "chk-warn", ico: SVG_WARN, txt: "Нет BgImg" }
       : hasBothBg && b.ResolutionMatch
-        ? { cls: "chk-ok", ico: "✅", txt: m.ActualWidth + "×" + m.ActualHeight }
+        ? { cls: "chk-ok", ico: SVG_OK, txt: m.ActualWidth + "×" + m.ActualHeight }
         : hasBothBg
-          ? { cls: "chk-fail", ico: "❌", txt: m.DeclaredWidth + "×" + m.DeclaredHeight + " ≠ " + m.ActualWidth + "×" + m.ActualHeight }
-          : { cls: "chk-warn", ico: "⚠", txt: (m.DeclaredWidth || "?") + "×" + (m.DeclaredHeight || "?") };
+          ? { cls: "chk-fail", ico: SVG_FAIL, txt: m.DeclaredWidth + "×" + m.DeclaredHeight + " ≠ " + m.ActualWidth + "×" + m.ActualHeight }
+          : { cls: "chk-warn", ico: SVG_WARN, txt: (m.DeclaredWidth || "?") + "×" + (m.DeclaredHeight || "?") };
 
     const r5 = !m.HasCrop
-      ? { cls: "chk-warn", ico: "⚠", txt: "Нет PlateImg" }
+      ? { cls: "chk-warn", ico: SVG_WARN, txt: "Нет PlateImg" }
       : (m.CropWidth === 256 && m.CropHeight === 256)
-        ? { cls: "chk-ok", ico: "✅", txt: "256×256" }
-        : { cls: "chk-warn", ico: "⚠", txt: (m.CropWidth || "?") + "×" + (m.CropHeight || "?") };
+        ? { cls: "chk-ok", ico: SVG_OK, txt: "256×256" }
+        : { cls: "chk-warn", ico: SVG_WARN, txt: (m.CropWidth || "?") + "×" + (m.CropHeight || "?") };
 
     const items = [
       ["1. Сработка PlateInfo", r1],
@@ -2044,7 +2199,7 @@
       ["5. PlateImg (256×256)", r5]
     ];
     host.innerHTML = items.map((it) =>
-      '<div class="chk-row ' + it[1].cls + '"><span class="chk-name">' + it[1].ico + ' ' + it[0] + '</span><span class="chk-val">' + esc(it[1].txt) + '</span></div>'
+      '<div class="chk-row ' + it[1].cls + '"><span class="chk-name"><span class="chk-ico">' + it[1].ico + '</span>' + it[0] + '</span><span class="chk-val">' + esc(it[1].txt) + '</span></div>'
     ).join("");
 
     if (btnSave) btnSave.disabled = false;
@@ -2074,11 +2229,11 @@
 
     if (!se || !se.Meta) {
       if (canvas) { canvas.width = 0; canvas.height = 0; canvas.style.display = "none"; }
-      if (emptyEl) emptyEl.style.display = "block";
+      if (emptyEl) emptyEl.style.display = "flex";
       if (btnToggle) btnToggle.disabled = true;
-      if (resBadge) { resBadge.className = "pill"; resBadge.textContent = "—"; }
+      if (resBadge) { resBadge.className = "pill mono"; resBadge.textContent = "—"; }
       if (cropImg) { cropImg.style.display = "none"; cropImg.src = ""; }
-      if (cropEmpty) cropEmpty.style.display = "block";
+      if (cropEmpty) cropEmpty.style.display = "flex";
       if (cropSize) cropSize.textContent = "—";
       if (coordsPre) coordsPre.textContent = "—";
       if (rawPre) rawPre.textContent = "{}";
@@ -2089,7 +2244,9 @@
     const b = m.BBox || {};
     if (btnToggle) {
       btnToggle.disabled = !se.BgImgBase64;
-      btnToggle.textContent = suiteState.lprShowBox ? "Скрыть рамку" : "Показать рамку";
+      btnToggle.innerHTML = suiteState.lprShowBox
+        ? (SVG_EYE_OFF + "<span>Скрыть рамку</span>")
+        : (SVG_EYE + "<span>Показать рамку</span>");
     }
     if (resBadge) {
       if (m.ActualWidth > 0) {
@@ -2142,7 +2299,7 @@
       if (cropSize) cropSize.textContent = (m.CropWidth || "?") + " × " + (m.CropHeight || "?");
     } else {
       if (cropImg) { cropImg.style.display = "none"; cropImg.src = ""; }
-      if (cropEmpty) cropEmpty.style.display = "block";
+      if (cropEmpty) cropEmpty.style.display = "flex";
       if (cropSize) cropSize.textContent = "—";
     }
 
@@ -2170,19 +2327,19 @@
     const rulesArr = Object.keys(rulesSet).sort();
 
     let status = "wait";
-    let statusText = "Ожидание сработки";
+    let statusText = "Ожидание";
     if (cap.Supported === "no") {
       status = "na";
       statusText = "Нет на камере";
     } else if (evs.length > 0 && rulesArr.length > 0) {
       status = "ok";
-      statusText = "OK (есть rule)";
+      statusText = "OK · rule";
     } else if (evs.length > 0 && rulesArr.length === 0) {
       status = "fail";
-      statusText = "Нет поля rule!";
+      statusText = "Нет rule!";
     } else if (cap.Supported === "yes" && cap.Enabled === false) {
       status = "off";
-      statusText = "Выключен (OFF)";
+      statusText = "Выкл";
     }
     const sampleEv = evs.find((e) => e.Rules && e.Rules.length > 0) || evs[0] || null;
     const snippet = sampleEv
@@ -2218,15 +2375,15 @@
       const capTxt = r.cap.Supported === "yes" ? (r.cap.Enabled ? "ON" : "OFF") : (r.cap.Supported === "no" ? "Нет" : "?");
       const zonesTxt = (r.cap.ActiveRules && r.cap.ActiveRules.length > 0) ? r.cap.ActiveRules.join(", ") : "—";
       const rulesTxt = r.rulesArr.length > 0 ? r.rulesArr.join(", ") : "—";
-      const stCls = r.status === "ok" ? "pill-green" : r.status === "fail" ? "pill-red" : (r.status === "na" || r.status === "off") ? "" : "pill-yellow";
+      const stCls = r.status === "ok" ? "pill-green" : r.status === "fail" ? "pill-red" : r.status === "off" ? "pill-yellow" : r.status === "na" ? "" : "pill-yellow";
 
       tr.innerHTML =
         '<td><div class="rule-det-name">' + esc(t.label) + '</div><div class="rule-det-sub">' + esc(t.subtypeHint) + '</div></td>' +
         '<td><button type="button" class="cap-toggle ' + capCls + '" data-cap-toggle="' + esc(t.key) + '" title="Переключить наличие детектора на камере">' + capTxt + '</button></td>' +
-        '<td class="mono dim">' + esc(zonesTxt) + '</td>' +
-        '<td class="mono" style="font-weight:700;">' + esc(rulesTxt) + '</td>' +
+        '<td class="mono dim nowrap">' + esc(zonesTxt) + '</td>' +
+        '<td class="mono nowrap" style="font-weight:700;">' + esc(rulesTxt) + '</td>' +
         '<td><span class="pill ' + stCls + '">' + esc(r.statusText) + '</span></td>' +
-        '<td><button type="button" class="btn btn-sm" data-launch-preset="' + esc(t.presetId) + '" title="Открыть видео на стенде">▶</button></td>';
+        '<td style="text-align:center;"><button type="button" class="btn btn-sm btn-icon" data-launch-preset="' + esc(t.presetId) + '" title="Открыть видео на стенде" aria-label="Запустить на стенде">' + SVG_STAND_PLAY + '</button></td>';
 
       tr.querySelector("[data-cap-toggle]").onclick = (e) => {
         e.stopPropagation();
@@ -2266,8 +2423,19 @@
 
   function highlightRuleJson(raw) {
     let h = esc(raw || "{}");
-    h = h.replace(/("rule"\s*:\s*(?:\[[^\]]*\]|"[^"]*"|\d+))/g, '<span class="json-hl-ok">$1</span>');
-    h = h.replace(/("int_subtype"\s*:\s*"[^"]*")/g, '<span class="json-hl-key">$1</span>');
+    const ruleTokens = [];
+    h = h.replace(/(&quot;rule&quot;\s*:\s*(?:\[[^\]]*\]|&quot;[^&]*&quot;|\d+))/g, (match) => {
+      const id = "@@RULE_" + ruleTokens.length + "@@";
+      ruleTokens.push('<span class="json-hl-ok">' + match + '</span>');
+      return id;
+    });
+    h = h.replace(/(&quot;[^&]+&quot;)(\s*:)/g, '<span class="json-k">$1</span>$2');
+    h = h.replace(/(:\s*)(&quot;[^&]*&quot;)/g, '$1<span class="json-str">$2</span>');
+    h = h.replace(/(:\s*)(true|false|null)\b/g, '$1<span class="json-bool">$2</span>');
+    h = h.replace(/(:\s*)(-?\d+(?:\.\d+)?)\b/g, '$1<span class="json-num">$2</span>');
+    ruleTokens.forEach((tok, i) => {
+      h = h.replace("@@RULE_" + i + "@@", tok);
+    });
     return h;
   }
 
@@ -2294,7 +2462,7 @@
           ? "В полученных сработках отсутствует поле rule — баг воспроизводится."
           : r.status === "na"
             ? "Отмечено, что детектор отсутствует на данной модели камеры."
-            : "Вызовите сработку через стенд (▶) или загрузите .pcapng.";
+            : "Вызовите сработку через стенд или загрузите .pcapng.";
     }
 
     const allEvs = r.evs;
@@ -2325,13 +2493,15 @@
           card.innerHTML =
             '<div class="ev-head">' +
               '<div class="ev-badges">' +
-                '<span class="pill ' + (hasRule ? "pill-green" : "pill-red") + '">' + (hasRule ? ("rule: " + esc(ev.Rules.join(","))) : "нет rule") + '</span>' +
+                '<span class="pill ' + (hasRule ? "pill-green" : "pill-red") + '">' + (hasRule ? ("rule: " + esc(ev.Rules.join(", "))) : "нет rule") + '</span>' +
                 '<span class="pill">' + esc(ev.SourceKey || "int_alarm") + '</span>' +
               '</div>' +
               '<span class="ev-time">' + esc(ev.ReceivedAt) + '</span>' +
             '</div>' +
-            '<div class="ev-sum">' + esc(ev.Summary || ev.DetectorLabel) + '</div>' +
-            (ev.SourceTag ? ('<div class="ev-src">' + esc(ev.SourceTag) + '</div>') : '');
+            '<div class="ev-foot">' +
+              '<div class="ev-sum">' + esc(ev.Summary || ev.DetectorLabel) + '</div>' +
+              (ev.SourceTag ? ('<span class="ev-src">' + esc(ev.SourceTag) + '</span>') : '') +
+            '</div>';
           listEl.appendChild(card);
         });
       }
@@ -2490,6 +2660,23 @@
     if (srvInfo) {
       state.sessionId = srvInfo.sessionId || "default";
       state.isRemoteClient = !!srvInfo.isRemoteClient;
+      if (srvInfo.setupAvailable) {
+        const sizeTxt = srvInfo.setupSizeMb ? (" (~" + srvInfo.setupSizeMb + " МБ)") : "";
+        const btnHdr = $("btnDownloadSetup");
+        if (btnHdr) {
+          btnHdr.style.display = "inline-flex";
+          btnHdr.setAttribute("data-tip", "Скачать Setup" + sizeTxt);
+          btnHdr.onclick = () => { window.location.href = "/api/setup/download"; };
+        }
+        const rowSet = $("settingsSetupRow");
+        const btnSet = $("btnSettingsDownloadSetup");
+        const txtSet = $("settingsSetupBtnText");
+        if (rowSet && btnSet) {
+          rowSet.style.display = "flex";
+          if (txtSet) txtSet.textContent = "Скачать ART_Spot_Setup.exe" + sizeTxt;
+          btnSet.onclick = () => { window.location.href = "/api/setup/download"; };
+        }
+      }
     }
     updateStandChannel();
     if ($("standUrlBadge")) $("standUrlBadge").textContent = getStandUrl();

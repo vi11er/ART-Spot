@@ -81,17 +81,30 @@ namespace DetectorQALab
             public DateTime LastAccessUtc = DateTime.UtcNow;
             public string ClientIp = "";
 
-            public ClientSession(string id, bool isDefault, RaysharpClient cam, bool ownsCamera, double slideSec, double gapSec)
+            public ClientSession(string id, bool isDefault, RaysharpClient cam, bool ownsCamera, AppConfig snap)
             {
                 Id = id;
                 IsDefault = isDefault;
                 OwnsCamera = ownsCamera;
                 Camera = cam;
                 CheckSuite = new CheckSuiteService(Camera);
-                UserSlideDurationSec = slideSec > 0 ? slideSec : 5.0;
-                UserBlackGapSec = gapSec >= 0 ? gapSec : 2.0;
+                UserSlideDurationSec = (snap != null && snap.SlideDurationSec > 0) ? snap.SlideDurationSec : 5.0;
+                UserBlackGapSec = (snap != null && snap.BlackGapSec >= 0) ? snap.BlackGapSec : 2.0;
                 StandState.SlideDurationSec = UserSlideDurationSec;
                 StandState.BlackGapSec = UserBlackGapSec;
+                if (snap != null)
+                {
+                    string mode = string.IsNullOrEmpty(snap.LprAnimMode) ? "approach" : snap.LprAnimMode;
+                    if (mode != "approach" && mode != "rotate" && mode != "night_glow" && mode != "static") mode = "approach";
+                    StandState.LprAnimMode = mode;
+                    StandState.LprAnimDurationSec = (snap.LprAnimDurationSec >= 1.5 && snap.LprAnimDurationSec <= 30.0) ? snap.LprAnimDurationSec : 5.0;
+                    StandState.LprPlateScale = (snap.LprPlateScale >= 0.4 && snap.LprPlateScale <= 2.0) ? snap.LprPlateScale : 1.0;
+                    StandState.LprBgColor = string.IsNullOrEmpty(snap.LprBgColor) ? "road" : snap.LprBgColor;
+                    StandState.LprBackdrop = string.Equals(StandState.LprBgColor, "road", StringComparison.OrdinalIgnoreCase) ? "road" : "solid";
+                    StandState.LprCountry = string.IsNullOrEmpty(snap.LprCountry) ? "ru" : snap.LprCountry;
+                    StandState.LprPlateType = string.IsNullOrEmpty(snap.LprPlateType) ? "all" : snap.LprPlateType;
+                    StandState.LprLoopSingle = snap.LprLoopSingle;
+                }
 
                 Camera.GetStandStateCallback = delegate() { return GetStandStateSnapshot(); };
                 Camera.OnNewEvent = delegate(NormalizedEvent ev) { BroadcastSse("detector_event", ev); };
@@ -183,7 +196,7 @@ namespace DetectorQALab
             StartedAt = "";
 
             AppConfig snap = _configStore.GetSnapshot();
-            _defaultSession = new ClientSession("default", true, cam, false, snap.SlideDurationSec, snap.BlackGapSec);
+            _defaultSession = new ClientSession("default", true, cam, false, snap);
             _sessions["default"] = _defaultSession;
         }
 
@@ -707,7 +720,7 @@ namespace DetectorQALab
 
                 AppConfig snap = _configStore.GetSnapshot();
                 RaysharpClient cam = new RaysharpClient();
-                ClientSession created = new ClientSession(id, false, cam, true, snap.SlideDurationSec, snap.BlackGapSec);
+                ClientSession created = new ClientSession(id, false, cam, true, snap);
                 created.ClientIp = clientIp ?? "";
                 _sessions[id] = created;
                 AppLogger.Info("Session", "Создана сессия " + id + (string.IsNullOrEmpty(clientIp) ? "" : (" (" + clientIp + ")")));
@@ -813,6 +826,8 @@ namespace DetectorQALab
                 if (method == "GET" && path == "/logo_winter.png") { ServeStaticFile(resp, Path.Combine(_uiDir, "logo_winter.png"), "image/png"); return; }
                 if (method == "GET" && path == "/favicon.png") { ServeStaticFile(resp, Path.Combine(_uiDir, "favicon.png"), "image/png"); return; }
                 if (method == "GET" && path == "/favicon.ico") { ServeStaticFile(resp, Path.Combine(_uiDir, "app.ico"), "image/x-icon"); return; }
+                if (method == "GET" && path == "/fonts/manrope-cyrillic.woff2") { ServeStaticFile(resp, Path.Combine(_uiDir, "fonts", "manrope-cyrillic.woff2"), "font/woff2"); return; }
+                if (method == "GET" && path == "/fonts/manrope-latin.woff2") { ServeStaticFile(resp, Path.Combine(_uiDir, "fonts", "manrope-latin.woff2"), "font/woff2"); return; }
 
                 // Media stream
                 if (method == "GET" && path.StartsWith("/api/media/file/"))
@@ -973,7 +988,23 @@ namespace DetectorQALab
                     info["sessionId"] = sess.Id;
                     info["isRemoteClient"] = isRemote;
                     info["activeSessions"] = GetSessionCount();
+                    string setupPath = FindSetupExePath();
+                    if (!string.IsNullOrEmpty(setupPath))
+                    {
+                        info["setupAvailable"] = true;
+                        info["setupSizeMb"] = Math.Round((double)new FileInfo(setupPath).Length / (1024.0 * 1024.0), 1);
+                    }
+                    else
+                    {
+                        info["setupAvailable"] = false;
+                        info["setupSizeMb"] = 0.0;
+                    }
                     WriteJson(resp, 200, info);
+                    return;
+                }
+                if (method == "GET" && path == "/api/setup/download")
+                {
+                    HandleSetupDownload(resp);
                     return;
                 }
                 if (method == "GET" && path == "/api/status")
@@ -1331,6 +1362,21 @@ namespace DetectorQALab
                     WriteJson(resp, 200, new Dictionary<string, object> { { "ok", ok }, { "presets", LoadPresets() } });
                     return;
                 }
+                if (method == "POST" && path == "/api/presets/favorite")
+                {
+                    Dictionary<string, object> body = ReadJsonBody(req);
+                    string pid = JsonUtil.GetString(body, "presetId", "");
+                    string vid = JsonUtil.GetString(body, "variantId", "");
+                    if (string.IsNullOrEmpty(pid))
+                    {
+                        WriteJson(resp, 400, new Dictionary<string, object> { { "ok", false }, { "error", "Не указан детектор" } });
+                        return;
+                    }
+                    _configStore.SetFavoriteVariant(pid, vid);
+                    AppLogger.Info("Presets", "Избранное для " + pid + ": " + (string.IsNullOrEmpty(vid) ? "(по умолчанию)" : vid));
+                    WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "presets", LoadPresets() } });
+                    return;
+                }
                 if (method == "GET" && path == "/api/lpr/catalog")
                 {
                     WriteJson(resp, 200, LoadLprCatalog());
@@ -1540,6 +1586,49 @@ namespace DetectorQALab
             }
         }
 
+        private string FindSetupExePath()
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(_uiDir)) return "";
+                DirectoryInfo parent = Directory.GetParent(_uiDir);
+                if (parent == null) return "";
+                string p = Path.Combine(Path.Combine(parent.FullName, "dist"), "ART_Spot_Setup.exe");
+                return File.Exists(p) ? p : "";
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
+        private void HandleSetupDownload(HttpListenerResponse resp)
+        {
+            string setupPath = FindSetupExePath();
+            if (string.IsNullOrEmpty(setupPath))
+            {
+                WriteJson(resp, 404, new Dictionary<string, object> { { "ok", false }, { "error", "Установщик ART_Spot_Setup.exe ещё не собран" } });
+                return;
+            }
+            FileInfo fi = new FileInfo(setupPath);
+            resp.StatusCode = 200;
+            resp.ContentType = "application/octet-stream";
+            resp.AddHeader("Content-Disposition", "attachment; filename=\"ART_Spot_Setup.exe\"");
+            resp.ContentLength64 = fi.Length;
+            using (FileStream fs = new FileStream(setupPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                byte[] buf = new byte[65536];
+                while (true)
+                {
+                    int n = fs.Read(buf, 0, buf.Length);
+                    if (n <= 0) break;
+                    resp.OutputStream.Write(buf, 0, n);
+                }
+            }
+            resp.OutputStream.Close();
+            AppLogger.Info("Setup", "Скачан установщик ART_Spot_Setup.exe (" + fi.Length + " байт)");
+        }
+
         private static void SendFolderAsZip(HttpListenerResponse resp, string tempRoot, string proofDir)
         {
             string folderName = Path.GetFileName(proofDir.TrimEnd('\\', '/'));
@@ -1571,31 +1660,82 @@ namespace DetectorQALab
             return string.IsNullOrEmpty(res) ? "proof.zip" : res;
         }
 
+        private bool StepPresetVariantLocked(ClientSession sess, int delta)
+        {
+            if (string.IsNullOrEmpty(sess.StandState.ActivePresetId)) return false;
+            List<DetectorPreset> presets = LoadPresets();
+            DetectorPreset chosen = null;
+            foreach (DetectorPreset p in presets)
+            {
+                if (string.Equals(p.Id, sess.StandState.ActivePresetId, StringComparison.OrdinalIgnoreCase))
+                {
+                    chosen = p;
+                    break;
+                }
+            }
+            if (chosen == null || chosen.Variants == null) return false;
+            List<PresetVariant> avail = new List<PresetVariant>();
+            foreach (PresetVariant v in chosen.Variants)
+            {
+                if (v != null && v.Available) avail.Add(v);
+            }
+            if (avail.Count <= 1) return false;
+
+            int curIdx = 0;
+            for (int i = 0; i < avail.Count; i++)
+            {
+                if (string.Equals(avail[i].Id, sess.StandState.ActiveVariantId, StringComparison.OrdinalIgnoreCase))
+                {
+                    curIdx = i;
+                    break;
+                }
+            }
+            int nextIdx = (curIdx + delta + avail.Count) % avail.Count;
+            bool wasPaused = sess.StandState.Paused;
+            LaunchPresetLocked(sess, chosen.Id, avail[nextIdx].Id);
+            sess.StandState.Paused = wasPaused;
+            sess.StandState.AnimSeq++;
+            return true;
+        }
+
         private void HandleStandCommand(ClientSession sess, Dictionary<string, object> body)
         {
             string action = JsonUtil.GetString(body, "action", "");
             StandState snapToBroadcast;
+            bool persistTiming = false;
+            double savedSlide = 5.0;
+            double savedGap = 2.0;
 
             lock (sess.StandLock)
             {
                 if (body.ContainsKey("slideDurationSec"))
                 {
                     double sd;
-                    if (double.TryParse(Convert.ToString(body["slideDurationSec"]), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out sd) && sd >= 0.5)
+                    if (double.TryParse(Convert.ToString(body["slideDurationSec"], System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out sd) && sd >= 0.5)
                     {
                         sess.StandState.SlideDurationSec = sd;
-                        if (sess.StandState.ActiveKind != "lpr_animator") sess.UserSlideDurationSec = sd;
+                        if (sess.StandState.ActiveKind != "lpr_animator")
+                        {
+                            sess.UserSlideDurationSec = sd;
+                            persistTiming = true;
+                        }
                     }
                 }
                 if (body.ContainsKey("blackGapSec"))
                 {
                     double bg;
-                    if (double.TryParse(Convert.ToString(body["blackGapSec"]), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out bg) && bg >= 0)
+                    if (double.TryParse(Convert.ToString(body["blackGapSec"], System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out bg) && bg >= 0)
                     {
                         sess.StandState.BlackGapSec = bg;
-                        if (sess.StandState.ActiveKind != "lpr_animator") sess.UserBlackGapSec = bg;
+                        if (sess.StandState.ActiveKind != "lpr_animator")
+                        {
+                            sess.UserBlackGapSec = bg;
+                            persistTiming = true;
+                        }
                     }
                 }
+                savedSlide = sess.UserSlideDurationSec;
+                savedGap = sess.UserBlackGapSec;
                 if (body.ContainsKey("loopVideo")) sess.StandState.LoopVideo = JsonUtil.GetBool(body, "loopVideo", true);
                 if (body.ContainsKey("showOverlayLabel")) sess.StandState.ShowOverlayLabel = JsonUtil.GetBool(body, "showOverlayLabel", false);
 
@@ -1670,7 +1810,7 @@ namespace DetectorQALab
                 }
                 else if (action == "next")
                 {
-                    if (sess.StandItems.Count > 0)
+                    if (sess.StandItems.Count > 1)
                     {
                         int idx = (sess.StandState.CurrentIndex + 1) % sess.StandItems.Count;
                         sess.StandState.CurrentIndex = idx;
@@ -1679,14 +1819,26 @@ namespace DetectorQALab
                         sess.StandState.AnimSeq++;
                         sess.StandPhaseEnteredAt = DateTime.UtcNow;
                     }
+                    else if (!StepPresetVariantLocked(sess, 1) && sess.StandItems.Count > 0)
+                    {
+                        sess.StandState.Mode = "show";
+                        sess.StandState.AnimSeq++;
+                        sess.StandPhaseEnteredAt = DateTime.UtcNow;
+                    }
                 }
                 else if (action == "prev")
                 {
-                    if (sess.StandItems.Count > 0)
+                    if (sess.StandItems.Count > 1)
                     {
                         int idx = (sess.StandState.CurrentIndex - 1 + sess.StandItems.Count) % sess.StandItems.Count;
                         sess.StandState.CurrentIndex = idx;
                         sess.StandState.CurrentItem = sess.StandItems[idx];
+                        sess.StandState.Mode = "show";
+                        sess.StandState.AnimSeq++;
+                        sess.StandPhaseEnteredAt = DateTime.UtcNow;
+                    }
+                    else if (!StepPresetVariantLocked(sess, -1) && sess.StandItems.Count > 0)
+                    {
                         sess.StandState.Mode = "show";
                         sess.StandState.AnimSeq++;
                         sess.StandPhaseEnteredAt = DateTime.UtcNow;
@@ -1756,6 +1908,11 @@ namespace DetectorQALab
 
                 sess.StandState.UpdatedMs = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
                 snapToBroadcast = CloneStandState(sess.StandState);
+            }
+
+            if (persistTiming && sess.IsDefault)
+            {
+                _configStore.UpdateStandPrefs(savedSlide, savedGap, null, null, null, null, null, null, null);
             }
 
             sess.BroadcastSse("stand_state", snapToBroadcast);
@@ -2076,6 +2233,41 @@ namespace DetectorQALab
                 }
             }
 
+            // Apply saved favorite variant per preset (fallback to first available)
+            foreach (DetectorPreset p in presets)
+            {
+                if (p.Variants == null || p.Variants.Count == 0) continue;
+                string favId = "";
+                if (cfg.FavoriteVariants != null && !string.IsNullOrEmpty(p.Id))
+                {
+                    cfg.FavoriteVariants.TryGetValue(p.Id, out favId);
+                }
+                PresetVariant favVar = null;
+                if (!string.IsNullOrEmpty(favId))
+                {
+                    foreach (PresetVariant v in p.Variants)
+                    {
+                        if (v != null && string.Equals(v.Id, favId, StringComparison.OrdinalIgnoreCase) && v.Available)
+                        {
+                            favVar = v;
+                            break;
+                        }
+                    }
+                }
+                if (favVar == null)
+                {
+                    foreach (PresetVariant v in p.Variants)
+                    {
+                        if (v != null && v.Available) { favVar = v; break; }
+                    }
+                }
+                if (favVar == null) favVar = p.Variants[0];
+                foreach (PresetVariant v in p.Variants)
+                {
+                    if (v != null) v.IsFavorite = (v == favVar);
+                }
+            }
+
             return presets;
         }
 
@@ -2094,6 +2286,10 @@ namespace DetectorQALab
             if (chosen == null || chosen.Variants == null || chosen.Variants.Count == 0) return;
 
             PresetVariant chosenVar = chosen.Variants[0];
+            foreach (PresetVariant v in chosen.Variants)
+            {
+                if (v != null && v.IsFavorite) { chosenVar = v; break; }
+            }
             if (!string.IsNullOrEmpty(variantId))
             {
                 foreach (PresetVariant v in chosen.Variants)
@@ -2109,8 +2305,8 @@ namespace DetectorQALab
             List<MediaItem> resolved = new List<MediaItem>();
             if (chosen.Id == "lpr" && (chosenVar.Id == "ru_photos" || chosenVar.Id == "all_photos"))
             {
-                sess.StandState.LprCountry = (chosenVar.Id == "ru_photos") ? "ru" : "all";
-                sess.StandState.LprPlateType = "all";
+                if (string.IsNullOrEmpty(sess.StandState.LprCountry)) sess.StandState.LprCountry = "ru";
+                if (string.IsNullOrEmpty(sess.StandState.LprPlateType)) sess.StandState.LprPlateType = "all";
                 sess.StandState.AllowAudio = false;
                 LaunchLprLocked(sess, chosen.Title + " — " + chosenVar.Label, chosenVar.Id);
                 return;
@@ -2342,13 +2538,15 @@ namespace DetectorQALab
             }
             if (body.ContainsKey("lprAnimMode"))
             {
-                sess.StandState.LprAnimMode = JsonUtil.GetString(body, "lprAnimMode", "approach");
+                string nm = JsonUtil.GetString(body, "lprAnimMode", "approach");
+                if (nm != "approach" && nm != "rotate" && nm != "night_glow" && nm != "static") nm = "approach";
+                sess.StandState.LprAnimMode = nm;
                 restartAnim = true;
             }
             if (body.ContainsKey("lprAnimDurationSec"))
             {
                 double d;
-                if (double.TryParse(Convert.ToString(body["lprAnimDurationSec"]), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out d) && d >= 1.5 && d <= 30.0)
+                if (double.TryParse(Convert.ToString(body["lprAnimDurationSec"], System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out d) && d >= 1.5 && d <= 30.0)
                 {
                     sess.StandState.LprAnimDurationSec = d;
                     if (sess.StandState.ActiveKind == "lpr_animator") sess.StandState.SlideDurationSec = d;
@@ -2358,22 +2556,35 @@ namespace DetectorQALab
             if (body.ContainsKey("lprPlateScale"))
             {
                 double sc;
-                if (double.TryParse(Convert.ToString(body["lprPlateScale"]), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out sc) && sc >= 0.4 && sc <= 2.0)
+                if (double.TryParse(Convert.ToString(body["lprPlateScale"], System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out sc) && sc >= 0.4 && sc <= 2.0)
                 {
                     sess.StandState.LprPlateScale = sc;
                 }
             }
             if (body.ContainsKey("lprBackdrop"))
             {
-                sess.StandState.LprBackdrop = JsonUtil.GetString(body, "lprBackdrop", "solid");
+                sess.StandState.LprBackdrop = JsonUtil.GetString(body, "lprBackdrop", "road");
             }
             if (body.ContainsKey("lprBgColor"))
             {
-                sess.StandState.LprBgColor = JsonUtil.GetString(body, "lprBgColor", "#ffffff");
+                sess.StandState.LprBgColor = JsonUtil.GetString(body, "lprBgColor", "road");
+                sess.StandState.LprBackdrop = string.Equals(sess.StandState.LprBgColor, "road", StringComparison.OrdinalIgnoreCase) ? "road" : "solid";
             }
             if (body.ContainsKey("lprLoopSingle"))
             {
                 sess.StandState.LprLoopSingle = JsonUtil.GetBool(body, "lprLoopSingle", false);
+            }
+
+            if (sess.IsDefault)
+            {
+                _configStore.UpdateStandPrefs(null, null,
+                    sess.StandState.LprAnimMode,
+                    sess.StandState.LprAnimDurationSec,
+                    sess.StandState.LprPlateScale,
+                    sess.StandState.LprBgColor,
+                    sess.StandState.LprCountry,
+                    sess.StandState.LprPlateType,
+                    sess.StandState.LprLoopSingle);
             }
 
             if (reloadList || sess.StandState.ActivePresetId != "lpr" || sess.StandState.ActiveKind != "lpr_animator")

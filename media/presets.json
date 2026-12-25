@@ -9,10 +9,10 @@
       "description": "Поток пешеходов, машин или велосипедистов для проверки пересечения линии (Rule 1/2).",
       "kind": "video",
       "variants": [
-        { "id": "people_walking", "label": "Люди (People Walking ★)", "kind": "video", "path": "videos/lcd_people_walking.mp4" },
-        { "id": "cars_zen1", "label": "Машины 1 (zen_A64CbT5Sfj)", "kind": "video", "path": "videos/cars_zen_1.mp4" },
-        { "id": "cars_zen2", "label": "Машины 2 (zen_dmjuxY8Nyd)", "kind": "video", "path": "videos/cars_zen_2.mp4" },
-        { "id": "cyclists", "label": "Велосипедисты", "kind": "video", "path": "videos/nonmotor_cyclists.mp4" }
+        { "id": "people_walking", "label": "Люди", "kind": "video", "path": "videos/lcd_people_walking.mp4" },
+        { "id": "cars_zen1", "label": "Машины 1", "kind": "video", "path": "videos/cars_zen_1.mp4" },
+        { "id": "cars_zen2", "label": "Машины 2", "kind": "video", "path": "videos/cars_zen_2.mp4" },
+        { "id": "cyclists", "label": "Велосипеды", "kind": "video", "path": "videos/nonmotor_cyclists.mp4" }
       ]
     },
     {
@@ -24,7 +24,7 @@
       "description": "Очередь людей — удобно проверять время ожидания и сработки Queue Detection.",
       "kind": "video",
       "variants": [
-        { "id": "queue", "label": "Очередь ★", "kind": "video", "path": "videos/u_qd_queue.mp4" }
+        { "id": "queue", "label": "Очередь", "kind": "video", "path": "videos/u_qd_queue.mp4" }
       ]
     },
     {
@@ -36,9 +36,9 @@
       "description": "Движение людей, машин и безмоторного транспорта с заходом в зону.",
       "kind": "video",
       "variants": [
-        { "id": "people", "label": "Люди ★", "kind": "video", "path": "videos/u_people.mp4" },
+        { "id": "people", "label": "Люди", "kind": "video", "path": "videos/u_people.mp4" },
         { "id": "car", "label": "Машины", "kind": "video", "path": "videos/u_car.mp4" },
-        { "id": "nonmotor", "label": "Безмоторный транспорт", "kind": "video", "path": "videos/u_nonmotor.mp4" }
+        { "id": "nonmotor", "label": "Вело/мото", "kind": "video", "path": "videos/u_nonmotor.mp4" }
       ]
     },
     {
@@ -50,9 +50,9 @@
       "description": "Проход людей через проём, вход и ворота для проверки Region Entrance / Exiting.",
       "kind": "video",
       "variants": [
-        { "id": "people_walking", "label": "People Walking ★", "kind": "video", "path": "videos/lcd_people_walking.mp4" },
-        { "id": "gate_cctv", "label": "Проходная / ворота (CCTV)", "kind": "video", "path": "videos/enter_exit_gate.mp4" },
-        { "id": "entrance_stairs", "label": "Вход / лестница (поток)", "kind": "video", "path": "videos/enter_exit_entrance.mp4" }
+        { "id": "people_walking", "label": "Люди", "kind": "video", "path": "videos/lcd_people_walking.mp4" },
+        { "id": "gate_cctv", "label": "Ворота", "kind": "video", "path": "videos/enter_exit_gate.mp4" },
+        { "id": "entrance_stairs", "label": "Вход", "kind": "video", "path": "videos/enter_exit_entrance.mp4" }
       ]
     },
     {
@@ -64,9 +64,9 @@
       "description": "Сверка счётчиков входа/выхода: люди, машины и безмоторный транспорт (Cross Counting).",
       "kind": "video",
       "variants": [
-        { "id": "people", "label": "Люди ★", "kind": "video", "path": "videos/u_cc_people.mp4" },
+        { "id": "people", "label": "Люди", "kind": "video", "path": "videos/u_cc_people.mp4" },
         { "id": "car", "label": "Машины", "kind": "video", "path": "videos/u_cc_car.mp4" },
-        { "id": "nonmotor", "label": "Безмоторный транспорт", "kind": "video", "path": "videos/u_nonmotor.mp4" }
+        { "id": "nonmotor", "label": "Вело/мото", "kind": "video", "path": "videos/u_nonmotor.mp4" }
       ]
     },
     {
@@ -78,7 +78,7 @@
       "description": "Плотный поток пешеходов на перекрёстке для Crowd Density Detection.",
       "kind": "video",
       "variants": [
-        { "id": "times_square", "label": "Times Square ★", "kind": "video", "path": "videos/u_cd_times_square.mp4" }
+        { "id": "times_square", "label": "Толпа", "kind": "video", "path": "videos/u_cd_times_square.mp4" }
       ]
     },
     {
@@ -90,7 +90,7 @@
       "description": "Интенсивный перекрёсток для накопления траекторий HeatMap.",
       "kind": "video",
       "variants": [
-        { "id": "shibuya", "label": "Перекрёсток Сибуя ★", "kind": "video", "path": "videos/heatmap_shibuya.mp4" }
+        { "id": "shibuya", "label": "Перекрёсток", "kind": "video", "path": "videos/heatmap_shibuya.mp4" }
       ]
     },
     {
@@ -102,9 +102,9 @@
       "description": "Сцены с людьми, автомобилями и безмоторным транспортом для Multi-Target.",
       "kind": "video",
       "variants": [
-        { "id": "people", "label": "Люди ★", "kind": "video", "path": "videos/u_people.mp4" },
+        { "id": "people", "label": "Люди", "kind": "video", "path": "videos/u_people.mp4" },
         { "id": "car", "label": "Машины", "kind": "video", "path": "videos/u_car.mp4" },
-        { "id": "nonmotor", "label": "Безмоторный транспорт", "kind": "video", "path": "videos/u_nonmotor.mp4" }
+        { "id": "nonmotor", "label": "Вело/мото", "kind": "video", "path": "videos/u_nonmotor.mp4" }
       ]
     },
     {
@@ -116,9 +116,9 @@
       "description": "Лица: люди, повороты головы (Head Pose) и плотный поток.",
       "kind": "video",
       "variants": [
-        { "id": "peoples", "label": "Люди ★", "kind": "video", "path": "videos/u_fd_peoples.mp4" },
-        { "id": "head_pose", "label": "Повороты головы", "kind": "video", "path": "videos/u_fd_head_pose.mp4" },
-        { "id": "many_people", "label": "Много людей", "kind": "video", "path": "videos/u_fd_many_people.mp4" }
+        { "id": "peoples", "label": "Люди", "kind": "video", "path": "videos/u_fd_peoples.mp4" },
+        { "id": "head_pose", "label": "Повороты", "kind": "video", "path": "videos/u_fd_head_pose.mp4" },
+        { "id": "many_people", "label": "Толпа", "kind": "video", "path": "videos/u_fd_many_people.mp4" }
       ]
     },
     {
@@ -130,7 +130,7 @@
       "description": "По 1 лучшему номеру каждого типа (Россия, СНГ, Арабские, США, Европа) с анимацией.",
       "kind": "lpr_animator",
       "variants": [
-        { "id": "ru_photos", "label": "Анимация номеров", "kind": "lpr_animator", "folder": "lpr_plates" }
+        { "id": "ru_photos", "label": "Номера", "kind": "lpr_animator", "folder": "lpr_plates" }
       ]
     },
     {
@@ -142,8 +142,8 @@
       "description": "Падение человека в помещении с фиксацией на полу для проверки Fall Detection.",
       "kind": "video",
       "variants": [
-        { "id": "fall_1", "label": "Падение в помещении 1 ★", "kind": "video", "path": "videos/fall_indoor_1.mp4" },
-        { "id": "fall_2", "label": "Падение в помещении 2", "kind": "video", "path": "videos/fall_indoor_2.mp4" }
+        { "id": "fall_1", "label": "Сцена 1", "kind": "video", "path": "videos/fall_indoor_1.mp4" },
+        { "id": "fall_2", "label": "Сцена 2", "kind": "video", "path": "videos/fall_indoor_2.mp4" }
       ]
     },
     {
@@ -155,7 +155,7 @@
       "description": "Огонь и дым для проверки Fire / Smoke Detection.",
       "kind": "video",
       "variants": [
-        { "id": "fire", "label": "Пожар ★", "kind": "video", "path": "videos/u_fire.mp4" },
+        { "id": "fire", "label": "Пожар", "kind": "video", "path": "videos/u_fire.mp4" },
         { "id": "smoke", "label": "Дым", "kind": "video", "path": "videos/u_smoke.mp4" }
       ]
     },
@@ -168,11 +168,11 @@
       "description": "Воспроизведение всех 6 редких звуков по кругу или каждого по отдельности.",
       "kind": "audio",
       "variants": [
-        { "id": "all_sounds", "label": "Все 6 звуков по очереди ★", "kind": "audio", "folder": "rare_sounds" },
+        { "id": "all_sounds", "label": "Все", "kind": "audio", "folder": "rare_sounds" },
         { "id": "glass", "label": "Стекло", "kind": "audio", "path": "rare_sounds/01_glass_break.wav" },
-        { "id": "baby", "label": "Плач ребёнка", "kind": "audio", "path": "rare_sounds/02_baby_cry.wav" },
+        { "id": "baby", "label": "Плач", "kind": "audio", "path": "rare_sounds/02_baby_cry.wav" },
         { "id": "siren", "label": "Сирена", "kind": "audio", "path": "rare_sounds/03_siren_alarm.wav" },
-        { "id": "dog", "label": "Лай собаки", "kind": "audio", "path": "rare_sounds/04_dog_bark.wav" },
+        { "id": "dog", "label": "Лай", "kind": "audio", "path": "rare_sounds/04_dog_bark.wav" },
         { "id": "gunshot", "label": "Выстрел", "kind": "audio", "path": "rare_sounds/05_gunshot.wav" },
         { "id": "scream", "label": "Крик", "kind": "audio", "path": "rare_sounds/06_scream.wav" }
       ]
@@ -186,8 +186,8 @@
       "description": "HD 16:9 CCTV-сцена: прохожий оставляет сумку и уходит, плюс обратный ролик с её уносом.",
       "kind": "video",
       "variants": [
-        { "id": "abandoned", "label": "Оставленный предмет (HD) ★", "kind": "video", "path": "videos/sod_abandoned_luggage.mp4" },
-        { "id": "removed", "label": "Удалённый предмет (HD)", "kind": "video", "path": "videos/sod_removed_object.mp4" }
+        { "id": "abandoned", "label": "Оставлен", "kind": "video", "path": "videos/sod_abandoned_luggage.mp4" },
+        { "id": "removed", "label": "Удалён", "kind": "video", "path": "videos/sod_removed_object.mp4" }
       ]
     },
     {
@@ -199,9 +199,9 @@
       "description": "Слайд-шоу для проверки распознавания цветов, типов кузова и марок автомобилей.",
       "kind": "slideshow",
       "variants": [
-        { "id": "colors", "label": "Цвета авто (8) ★", "kind": "slideshow", "folder": "attributes/colors" },
-        { "id": "types", "label": "Типы авто (5)", "kind": "slideshow", "folder": "attributes/types" },
-        { "id": "brands", "label": "Марки авто (50)", "kind": "slideshow", "folder": "attributes/brands" }
+        { "id": "colors", "label": "Цвета", "kind": "slideshow", "folder": "attributes/colors" },
+        { "id": "types", "label": "Типы", "kind": "slideshow", "folder": "attributes/types" },
+        { "id": "brands", "label": "Марки", "kind": "slideshow", "folder": "attributes/brands" }
       ]
     },
     {
@@ -213,9 +213,9 @@
       "description": "Фото людей в полный рост: возраст, пол, цвет верхней и нижней одежды и аксессуары.",
       "kind": "slideshow",
       "variants": [
-        { "id": "all_people", "label": "Все фото (16) ★", "kind": "slideshow", "folder": "attributes/people" },
-        { "id": "solo", "label": "По одному (цвета / возраст / пол)", "kind": "slideshow", "folder": "attributes/people/solo" },
-        { "id": "pairs", "label": "Студийные пары (4)", "kind": "slideshow", "folder": "attributes/people/pairs" }
+        { "id": "all_people", "label": "Все", "kind": "slideshow", "folder": "attributes/people" },
+        { "id": "solo", "label": "По одному", "kind": "slideshow", "folder": "attributes/people/solo" },
+        { "id": "pairs", "label": "Пары", "kind": "slideshow", "folder": "attributes/people/pairs" }
       ]
     }
   ]

@@ -8,6 +8,7 @@
 *.lnk
 bin/
 obj/
+dist/
 
 # Local profiles and diagnostics
 /portable.flag

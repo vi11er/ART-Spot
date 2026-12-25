@@ -46,7 +46,7 @@ namespace DetectorQALab
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
-        private static readonly Color BgColor = Color.FromArgb(18, 19, 28);
+        private static readonly Color BgColor = Color.FromArgb(25, 25, 30);
         private static Form _mainForm = null;
         private static Form _standForm = null;
         private static WebView2 _standWebView = null;
@@ -120,60 +120,25 @@ namespace DetectorQALab
         private static ThemePalette GetPalette(string theme)
         {
             ThemePalette p = new ThemePalette();
-            p.Dark = true;
-            p.CaptionBgr = 0x00121212;
-            p.TextBgr = 0x00F6F4F3;
-            p.MenuBg = Color.FromArgb(18, 18, 18);
-            p.MenuFg = Color.FromArgb(243, 244, 246);
-            p.MenuHover = Color.FromArgb(46, 44, 62);
-            p.MenuBorder = Color.FromArgb(56, 56, 68);
-
-            if (theme == "violet")
-            {
-                p.CaptionBgr = 0x001C1514;
-                p.TextBgr = 0x00F7F1F0;
-                p.MenuBg = Color.FromArgb(20, 21, 28);
-                p.MenuFg = Color.FromArgb(240, 241, 247);
-                p.MenuHover = Color.FromArgb(52, 46, 76);
-                p.MenuBorder = Color.FromArgb(62, 56, 82);
-            }
-            else if (theme == "emerald")
-            {
-                p.CaptionBgr = 0x00131410;
-                p.TextBgr = 0x00F2F5EE;
-                p.MenuBg = Color.FromArgb(16, 20, 19);
-                p.MenuFg = Color.FromArgb(238, 245, 242);
-                p.MenuHover = Color.FromArgb(36, 58, 50);
-                p.MenuBorder = Color.FromArgb(48, 68, 60);
-            }
-            else if (theme == "ocean")
-            {
-                p.CaptionBgr = 0x001D1510;
-                p.TextBgr = 0x00FBF4EE;
-                p.MenuBg = Color.FromArgb(16, 21, 29);
-                p.MenuFg = Color.FromArgb(238, 244, 251);
-                p.MenuHover = Color.FromArgb(38, 56, 78);
-                p.MenuBorder = Color.FromArgb(48, 66, 88);
-            }
-            else if (theme == "slate")
-            {
-                p.CaptionBgr = 0x002B201A;
-                p.TextBgr = 0x00F7F2EE;
-                p.MenuBg = Color.FromArgb(26, 32, 43);
-                p.MenuFg = Color.FromArgb(238, 242, 247);
-                p.MenuHover = Color.FromArgb(50, 62, 82);
-                p.MenuBorder = Color.FromArgb(62, 74, 94);
-            }
-            else if (theme == "light")
+            if (theme == "light")
             {
                 p.Dark = false;
-                p.CaptionBgr = 0x00F6F4F3;
-                p.TextBgr = 0x00271811;
-                p.MenuBg = Color.FromArgb(243, 244, 246);
-                p.MenuFg = Color.FromArgb(17, 24, 39);
-                p.MenuHover = Color.FromArgb(224, 228, 236);
-                p.MenuBorder = Color.FromArgb(209, 213, 219);
+                p.CaptionBgr = 0x00FFFFFF;
+                p.TextBgr = 0x002A2121;
+                p.MenuBg = Color.FromArgb(255, 255, 255);
+                p.MenuFg = Color.FromArgb(33, 33, 42);
+                p.MenuHover = Color.FromArgb(238, 232, 255);
+                p.MenuBorder = Color.FromArgb(219, 220, 229);
+                return p;
             }
+
+            p.Dark = true;
+            p.CaptionBgr = 0x00272121;
+            p.TextBgr = 0x00E8E2E2;
+            p.MenuBg = Color.FromArgb(33, 33, 39);
+            p.MenuFg = Color.FromArgb(226, 226, 232);
+            p.MenuHover = Color.FromArgb(45, 41, 57);
+            p.MenuBorder = Color.FromArgb(57, 57, 63);
             return p;
         }
 
@@ -208,7 +173,8 @@ namespace DetectorQALab
 
                 _appIcon = LoadAppIcon(opts.ExePath);
                 Form mainForm = new Form();
-                mainForm.Text = "ART Spot";
+                mainForm.Text = "";
+                mainForm.ShowIcon = false;
                 mainForm.Width = 1420;
                 mainForm.Height = 924;
                 mainForm.MinimumSize = new Size(1024, 700);
@@ -259,27 +225,14 @@ namespace DetectorQALab
             menu.Padding = new Padding(6, 2, 6, 2);
 
             ToolStripMenuItem mModes = new ToolStripMenuItem("Режимы");
-            ToolStripMenuItem miOpenWeb = new ToolStripMenuItem("Открыть WEB UI в браузере");
+            ToolStripMenuItem miOpenWeb = new ToolStripMenuItem("WEB UI");
             miOpenWeb.Click += delegate { OpenExternalUrl(opts.BaseUrl); };
 
-            ToolStripMenuItem miOpenStandGui = new ToolStripMenuItem("Открыть окно стенда (GUI)");
-            miOpenStandGui.Click += delegate { OpenOrFocusStandWindow(opts.BaseUrl + "stand", opts.UserDataFolder, opts.BaseUrl, _appIcon); };
-
-            ToolStripMenuItem miOpenStandWeb = new ToolStripMenuItem("Открыть стенд в браузере");
-            miOpenStandWeb.Click += delegate { OpenExternalUrl(opts.BaseUrl + "stand"); };
-
-            ToolStripMenuItem miLaunchTui = new ToolStripMenuItem("Запустить TUI (консоль)");
+            ToolStripMenuItem miLaunchTui = new ToolStripMenuItem("TUI");
             miLaunchTui.Click += delegate { LaunchTuiConsole(opts, mainForm); };
 
-            ToolStripMenuItem miExit = new ToolStripMenuItem("Выход");
-            miExit.Click += delegate { mainForm.Close(); };
-
             mModes.DropDownItems.Add(miOpenWeb);
-            mModes.DropDownItems.Add(miOpenStandGui);
-            mModes.DropDownItems.Add(miOpenStandWeb);
             mModes.DropDownItems.Add(miLaunchTui);
-            mModes.DropDownItems.Add(new ToolStripSeparator());
-            mModes.DropDownItems.Add(miExit);
 
             ToolStripMenuItem mTools = new ToolStripMenuItem("Инструменты");
             ToolStripMenuItem miLogsDir = new ToolStripMenuItem("Открыть папку логов");

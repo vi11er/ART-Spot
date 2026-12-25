@@ -127,7 +127,7 @@
         stageRoot.style.background = "#000000";
         return;
       }
-      const bg = st.LprBgColor || "#ffffff";
+      const bg = st.LprBgColor || "road";
       if (bg === "road") {
         stageRoot.className = "stage bg-road";
         stageRoot.style.background = "";

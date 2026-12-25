@@ -86,6 +86,27 @@ namespace DetectorQALab
             if (string.IsNullOrEmpty(cfg.SubscribeMode)) cfg.SubscribeMode = "extended";
             if (cfg.SlideDurationSec <= 0) cfg.SlideDurationSec = 5.0;
             if (cfg.BlackGapSec < 0) cfg.BlackGapSec = 2.0;
+            if (cfg.LprAnimMode != "approach" && cfg.LprAnimMode != "rotate" && cfg.LprAnimMode != "night_glow" && cfg.LprAnimMode != "static")
+            {
+                cfg.LprAnimMode = "approach";
+            }
+            if (cfg.LprAnimDurationSec < 1.5 || cfg.LprAnimDurationSec > 30.0) cfg.LprAnimDurationSec = 5.0;
+            if (cfg.LprPlateScale < 0.4 || cfg.LprPlateScale > 2.0) cfg.LprPlateScale = 1.0;
+            if (string.IsNullOrEmpty(cfg.LprBgColor)) cfg.LprBgColor = "road";
+            if (string.IsNullOrEmpty(cfg.LprCountry)) cfg.LprCountry = "ru";
+            if (string.IsNullOrEmpty(cfg.LprPlateType)) cfg.LprPlateType = "all";
+            Dictionary<string, string> favs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (cfg.FavoriteVariants != null)
+            {
+                foreach (KeyValuePair<string, string> kv in cfg.FavoriteVariants)
+                {
+                    if (!string.IsNullOrEmpty(kv.Key) && !string.IsNullOrEmpty(kv.Value))
+                    {
+                        favs[kv.Key.Trim()] = kv.Value.Trim();
+                    }
+                }
+            }
+            cfg.FavoriteVariants = favs;
 
             if (string.IsNullOrEmpty(cfg.ProofsDir))
             {
@@ -131,6 +152,79 @@ namespace DetectorQALab
                 if (lastCameraId != null)
                 {
                     _config.LastCameraId = lastCameraId;
+                }
+                SaveInternal();
+            }
+        }
+
+        public void UpdateStandPrefs(double? slideDurationSec, double? blackGapSec, string lprAnimMode, double? lprAnimDurationSec, double? lprPlateScale, string lprBgColor, string lprCountry, string lprPlateType, bool? lprLoopSingle)
+        {
+            lock (_lock)
+            {
+                if (slideDurationSec.HasValue && slideDurationSec.Value >= 0.5 && slideDurationSec.Value <= 300.0)
+                {
+                    _config.SlideDurationSec = slideDurationSec.Value;
+                }
+                if (blackGapSec.HasValue && blackGapSec.Value >= 0.0 && blackGapSec.Value <= 60.0)
+                {
+                    _config.BlackGapSec = blackGapSec.Value;
+                }
+                if (lprAnimMode != null)
+                {
+                    if (lprAnimMode == "approach" || lprAnimMode == "rotate" || lprAnimMode == "night_glow" || lprAnimMode == "static")
+                    {
+                        _config.LprAnimMode = lprAnimMode;
+                    }
+                    else
+                    {
+                        _config.LprAnimMode = "approach";
+                    }
+                }
+                if (lprAnimDurationSec.HasValue && lprAnimDurationSec.Value >= 1.5 && lprAnimDurationSec.Value <= 30.0)
+                {
+                    _config.LprAnimDurationSec = lprAnimDurationSec.Value;
+                }
+                if (lprPlateScale.HasValue && lprPlateScale.Value >= 0.4 && lprPlateScale.Value <= 2.0)
+                {
+                    _config.LprPlateScale = lprPlateScale.Value;
+                }
+                if (!string.IsNullOrEmpty(lprBgColor))
+                {
+                    _config.LprBgColor = lprBgColor.Trim();
+                }
+                if (!string.IsNullOrEmpty(lprCountry))
+                {
+                    _config.LprCountry = lprCountry.Trim();
+                }
+                if (!string.IsNullOrEmpty(lprPlateType))
+                {
+                    _config.LprPlateType = lprPlateType.Trim();
+                }
+                if (lprLoopSingle.HasValue)
+                {
+                    _config.LprLoopSingle = lprLoopSingle.Value;
+                }
+                SaveInternal();
+            }
+        }
+
+        public void SetFavoriteVariant(string presetId, string variantId)
+        {
+            if (string.IsNullOrEmpty(presetId)) return;
+            lock (_lock)
+            {
+                if (_config.FavoriteVariants == null)
+                {
+                    _config.FavoriteVariants = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                }
+                string pk = presetId.Trim();
+                if (string.IsNullOrEmpty(variantId))
+                {
+                    _config.FavoriteVariants.Remove(pk);
+                }
+                else
+                {
+                    _config.FavoriteVariants[pk] = variantId.Trim();
                 }
                 SaveInternal();
             }
