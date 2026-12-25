@@ -51,8 +51,7 @@
       "kind": "video",
       "variants": [
         { "id": "people_walking", "label": "Люди", "kind": "video", "path": "videos/lcd_people_walking.mp4" },
-        { "id": "gate_cctv", "label": "Ворота", "kind": "video", "path": "videos/enter_exit_gate.mp4" },
-        { "id": "entrance_stairs", "label": "Вход", "kind": "video", "path": "videos/enter_exit_entrance.mp4" }
+        { "id": "gate_cctv", "label": "Ворота", "kind": "video", "path": "videos/enter_exit_gate.mp4" }
       ]
     },
     {
@@ -215,7 +214,8 @@
       "variants": [
         { "id": "all_people", "label": "Все", "kind": "slideshow", "folder": "attributes/people" },
         { "id": "solo", "label": "По одному", "kind": "slideshow", "folder": "attributes/people/solo" },
-        { "id": "pairs", "label": "Пары", "kind": "slideshow", "folder": "attributes/people/pairs" }
+        { "id": "pairs", "label": "Пары", "kind": "slideshow", "folder": "attributes/people/pairs" },
+        { "id": "angles", "label": "Ракурсы", "kind": "slideshow", "folder": "attributes/people/angles" }
       ]
     }
   ]

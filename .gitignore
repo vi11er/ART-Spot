@@ -1,9 +1,6 @@
-# Build output. The three WebView2 dependencies ship with the source under lib\.
+# Build output
 *.exe
 *.dll
-!/lib/Microsoft.Web.WebView2.Core.dll
-!/lib/Microsoft.Web.WebView2.WinForms.dll
-!/lib/WebView2Loader.dll
 *.pdb
 *.lnk
 bin/
@@ -14,14 +11,15 @@ dist/
 /portable.flag
 /data/
 config.json*
-webview2/
-*.WebView2/
 logs/
 *.log
 .env
 .env.*
 *.pfx
 *.key
+
+# Internal planning specs (kept out of repository & release source archive)
+openspec/
 
 # Camera captures and exported evidence
 *.pcap

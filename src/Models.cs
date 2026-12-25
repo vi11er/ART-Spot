@@ -2,7 +2,14 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
+#if NET8_0_OR_GREATER
+using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+#else
 using System.Web.Script.Serialization;
+#endif
 
 namespace DetectorQALab
 {
@@ -141,6 +148,9 @@ namespace DetectorQALab
         public string LprPlateType { get; set; }
         public bool LprLoopSingle { get; set; }
         public Dictionary<string, string> FavoriteVariants { get; set; }
+        public string Theme { get; set; }
+        public bool NewYearMode { get; set; }
+        public bool AutoOpenStand { get; set; }
 
         public AppConfig()
         {
@@ -162,6 +172,9 @@ namespace DetectorQALab
             LprPlateType = "all";
             LprLoopSingle = false;
             FavoriteVariants = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            Theme = "dark";
+            NewYearMode = false;
+            AutoOpenStand = true;
         }
     }
 
@@ -558,6 +571,74 @@ namespace DetectorQALab
 
     public static class JsonUtil
     {
+#if NET8_0_OR_GREATER
+        private static readonly JsonSerializerOptions _opts = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            IncludeFields = true,
+            NumberHandling = JsonNumberHandling.AllowReadingFromString,
+            MaxDepth = 128,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+
+        public static string Serialize(object obj)
+        {
+            if (obj == null) return "null";
+            return JsonSerializer.Serialize(obj, obj.GetType(), _opts);
+        }
+
+        public static T Deserialize<T>(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return default(T);
+            return JsonSerializer.Deserialize<T>(json, _opts);
+        }
+
+        public static object DeserializeObj(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            using (JsonDocument doc = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 128 }))
+            {
+                return ConvertElement(doc.RootElement);
+            }
+        }
+
+        private static object ConvertElement(JsonElement el)
+        {
+            switch (el.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    Dictionary<string, object> dict = new Dictionary<string, object>(StringComparer.Ordinal);
+                    foreach (JsonProperty prop in el.EnumerateObject())
+                    {
+                        dict[prop.Name] = ConvertElement(prop.Value);
+                    }
+                    return dict;
+                case JsonValueKind.Array:
+                    List<object> list = new List<object>();
+                    foreach (JsonElement item in el.EnumerateArray())
+                    {
+                        list.Add(ConvertElement(item));
+                    }
+                    return list;
+                case JsonValueKind.String:
+                    return el.GetString();
+                case JsonValueKind.Number:
+                    int iv;
+                    if (el.TryGetInt32(out iv)) return iv;
+                    long lv;
+                    if (el.TryGetInt64(out lv)) return lv;
+                    double dv;
+                    if (el.TryGetDouble(out dv)) return dv;
+                    return el.GetRawText();
+                case JsonValueKind.True:
+                    return true;
+                case JsonValueKind.False:
+                    return false;
+                default:
+                    return null;
+            }
+        }
+#else
         public static JavaScriptSerializer CreateSerializer()
         {
             JavaScriptSerializer ser = new JavaScriptSerializer();
@@ -580,6 +661,7 @@ namespace DetectorQALab
         {
             return CreateSerializer().DeserializeObject(json);
         }
+#endif
 
         public static Dictionary<string, object> AsDict(object obj)
         {
@@ -604,21 +686,56 @@ namespace DetectorQALab
         public static string GetString(Dictionary<string, object> d, string key, string defVal)
         {
             if (d == null || !d.ContainsKey(key) || d[key] == null) return defVal;
+#if NET8_0_OR_GREATER
+            if (d[key] is JsonElement)
+            {
+                JsonElement je = (JsonElement)d[key];
+                return je.ValueKind == JsonValueKind.String ? je.GetString() : je.GetRawText();
+            }
+            return Convert.ToString(d[key], CultureInfo.InvariantCulture);
+#else
             return Convert.ToString(d[key]);
+#endif
         }
 
         public static int GetInt(Dictionary<string, object> d, string key, int defVal)
         {
             if (d == null || !d.ContainsKey(key) || d[key] == null) return defVal;
+#if NET8_0_OR_GREATER
+            if (d[key] is JsonElement)
+            {
+                JsonElement je = (JsonElement)d[key];
+                int jv;
+                if (je.ValueKind == JsonValueKind.Number && je.TryGetInt32(out jv)) return jv;
+                if (je.ValueKind == JsonValueKind.String && int.TryParse(je.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out jv)) return jv;
+                return defVal;
+            }
+            int val;
+            if (int.TryParse(Convert.ToString(d[key], CultureInfo.InvariantCulture), NumberStyles.Any, CultureInfo.InvariantCulture, out val)) return val;
+            try { return Convert.ToInt32(d[key], CultureInfo.InvariantCulture); }
+            catch { return defVal; }
+#else
             int val;
             if (int.TryParse(Convert.ToString(d[key]), out val)) return val;
             try { return Convert.ToInt32(d[key]); }
             catch { return defVal; }
+#endif
         }
 
         public static bool GetBool(Dictionary<string, object> d, string key, bool defVal)
         {
             if (d == null || !d.ContainsKey(key) || d[key] == null) return defVal;
+#if NET8_0_OR_GREATER
+            if (d[key] is JsonElement)
+            {
+                JsonElement je = (JsonElement)d[key];
+                if (je.ValueKind == JsonValueKind.True) return true;
+                if (je.ValueKind == JsonValueKind.False) return false;
+                bool jb;
+                if (je.ValueKind == JsonValueKind.String && bool.TryParse(je.GetString(), out jb)) return jb;
+                return defVal;
+            }
+#endif
             bool val;
             if (bool.TryParse(Convert.ToString(d[key]), out val)) return val;
             return defVal;

@@ -1,0 +1,130 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:DetectorQALab.Gui.Controls"
+        x:Class="DetectorQALab.Gui.Views.StandWindow"
+        Title="ART Spot — Стенд"
+        Width="1280"
+        Height="760"
+        MinWidth="640"
+        MinHeight="420"
+        Background="#000000"
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://DetectorQALab/Assets/app.ico">
+
+  <Grid x:Name="StageRoot" Background="#000000" ClipToBounds="True">
+    <!-- Backdrop layers -->
+    <Border x:Name="RoadBackdrop" IsVisible="False">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Offset="0.0" Color="#0B1017" />
+          <GradientStop Offset="0.42" Color="#1B222D" />
+          <GradientStop Offset="1.0" Color="#13171F" />
+        </LinearGradientBrush>
+      </Border.Background>
+      <Border>
+        <Border.Background>
+          <RadialGradientBrush Center="50%,35%" GradientOrigin="50%,35%" RadiusX="70%" RadiusY="70%">
+            <GradientStop Offset="0.0" Color="#732D3748" />
+            <GradientStop Offset="0.68" Color="#F20C1016" />
+            <GradientStop Offset="1.0" Color="#FF050709" />
+          </RadialGradientBrush>
+        </Border.Background>
+      </Border>
+    </Border>
+
+    <Border x:Name="SolidBackdrop" IsVisible="False" Background="#000000" />
+
+    <!-- Image Stage -->
+    <Image x:Name="StageImage" Stretch="Uniform" IsVisible="False"
+           HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+
+    <!-- Video Stage (Zero-Airspace WriteableBitmap) -->
+    <controls:VlcVideoSurface x:Name="StageVideo" MaxDecodeWidth="1920" IsVisible="False"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+
+    <!-- LPR Animator Stage -->
+    <Grid x:Name="LprStage" IsVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+      <StackPanel x:Name="LprPlateWrap" Orientation="Horizontal"
+                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                  RenderTransformOrigin="50%,50%">
+        <Border x:Name="HeadlightLeft" Width="220" Height="220" CornerRadius="110"
+                Margin="0,0,26,0" IsVisible="False" IsHitTestVisible="False"
+                VerticalAlignment="Center">
+          <Border.Background>
+            <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+              <GradientStop Offset="0.0" Color="#F2FFFCEB" />
+              <GradientStop Offset="0.28" Color="#73FFF5C8" />
+              <GradientStop Offset="0.7" Color="#00FFF0B4" />
+            </RadialGradientBrush>
+          </Border.Background>
+        </Border>
+
+        <Border x:Name="LprImgShadow" VerticalAlignment="Center">
+          <Image x:Name="LprPlateImage" Stretch="Uniform" />
+        </Border>
+
+        <Border x:Name="HeadlightRight" Width="220" Height="220" CornerRadius="110"
+                Margin="26,0,0,0" IsVisible="False" IsHitTestVisible="False"
+                VerticalAlignment="Center">
+          <Border.Background>
+            <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+              <GradientStop Offset="0.0" Color="#F2FFFCEB" />
+              <GradientStop Offset="0.28" Color="#73FFF5C8" />
+              <GradientStop Offset="0.7" Color="#00FFF0B4" />
+            </RadialGradientBrush>
+          </Border.Background>
+        </Border>
+      </StackPanel>
+    </Grid>
+
+    <!-- Audio Stage (RSD) -->
+    <Border x:Name="AudioCard" IsVisible="False"
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            Background="#0B0E14" BorderBrush="#262E3D" BorderThickness="1"
+            CornerRadius="16" Padding="52,36">
+      <StackPanel Spacing="16" HorizontalAlignment="Center">
+        <ContentControl x:Name="AudioIconHost" HorizontalAlignment="Center" />
+        <TextBlock x:Name="AudioTitleText" Text="Воспроизведение звука"
+                   FontSize="24" FontWeight="SemiBold" Foreground="#E2E8F0"
+                   TextAlignment="Center" />
+      </StackPanel>
+    </Border>
+
+    <!-- Idle Hint -->
+    <StackPanel x:Name="IdleHint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Spacing="10" MaxWidth="560" Margin="20">
+      <TextBlock Text="Окно стенда готово" FontSize="19" FontWeight="Bold"
+                 Foreground="#CBD5E1" TextAlignment="Center" />
+      <TextBlock Text="Перетащите это окно на второй монитор перед камерой и нажмите F (или кнопку «На весь экран»)."
+                 FontSize="15" Foreground="#7A8699" TextWrapping="Wrap" TextAlignment="Center" />
+      <TextBlock Text="← / → переключить  ·  Пробел пауза  ·  B чёрный экран  ·  F полный экран"
+                 FontSize="13" Foreground="#64748B" TextAlignment="Center" Margin="0,8,0,0" />
+    </StackPanel>
+
+    <!-- Overlay Label -->
+    <Border x:Name="OverlayLabelBorder" IsVisible="False"
+            HorizontalAlignment="Left" VerticalAlignment="Bottom"
+            Margin="20" Padding="14,8" CornerRadius="8"
+            Background="#B8000000" BorderBrush="#33FFFFFF" BorderThickness="1">
+      <TextBlock x:Name="OverlayLabelText" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" />
+    </Border>
+
+    <!-- Auto-hiding HUD -->
+    <Border x:Name="HudPanel" HorizontalAlignment="Right" VerticalAlignment="Top"
+            Margin="14" Opacity="1">
+      <Border.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+        </Transitions>
+      </Border.Transitions>
+      <Button x:Name="BtnFullscreen" Background="#DC0F172A" Foreground="#F8FAFC"
+              BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="8"
+              Padding="13,8" FontSize="13" FontWeight="SemiBold" Cursor="Hand">
+        <StackPanel Orientation="Horizontal" Spacing="7">
+          <ContentControl x:Name="FsIconHost" VerticalAlignment="Center" />
+          <TextBlock Text="На весь экран (F)" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </Border>
+  </Grid>
+</Window>

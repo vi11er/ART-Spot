@@ -8,7 +8,9 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+#if !NET8_0_OR_GREATER
 using System.Windows.Forms;
+#endif
 
 namespace DetectorQALab
 {
@@ -184,6 +186,9 @@ namespace DetectorQALab
         public List<string> LanUrls { get; private set; }
         public string StartedAt { get; private set; }
         public Action<string> OnThemeChanged;
+        public Func<string, string, List<string>> PickFilesHandler;
+        public Func<string, string, string> PickFileHandler;
+        public Func<string, string, string> PickFolderHandler;
 
         public LocalServer(string uiDir, string bundledMediaDir, ConfigStore cfg, MediaLibrary media, RaysharpClient cam)
         {
@@ -857,10 +862,17 @@ namespace DetectorQALab
                     double? slideSec = body.ContainsKey("slideDurationSec") ? (double?)Convert.ToDouble(body["slideDurationSec"]) : null;
                     double? gapSec = body.ContainsKey("blackGapSec") ? (double?)Convert.ToDouble(body["blackGapSec"]) : null;
                     string lastCam = body.ContainsKey("lastCameraId") ? JsonUtil.GetString(body, "lastCameraId", null) : null;
+                    string theme = body.ContainsKey("theme") ? JsonUtil.GetString(body, "theme", null) : null;
+                    bool? newYearMode = body.ContainsKey("newYearMode") ? (bool?)JsonUtil.GetBool(body, "newYearMode", false) : null;
+                    bool? autoOpenStand = body.ContainsKey("autoOpenStand") ? (bool?)JsonUtil.GetBool(body, "autoOpenStand", true) : null;
 
                     if (!isRemote)
                     {
                         _configStore.UpdateSettings(pollMs, subMode, proofsDir, slideSec, gapSec, lastCam);
+                        if (theme != null || newYearMode.HasValue || autoOpenStand.HasValue)
+                        {
+                            _configStore.UpdateUiPrefs(theme, newYearMode, autoOpenStand);
+                        }
                     }
                     lock (sess.StandLock)
                     {
@@ -1164,6 +1176,7 @@ namespace DetectorQALab
                     string theme = JsonUtil.GetString(body, "theme", "dark");
                     if (!isRemote)
                     {
+                        _configStore.UpdateUiPrefs(theme, null, null);
                         Action<string> cb = OnThemeChanged;
                         if (cb != null)
                         {
@@ -1171,6 +1184,27 @@ namespace DetectorQALab
                         }
                     }
                     WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "theme", theme } });
+                    return;
+                }
+                if (method == "POST" && path == "/api/ui/prefs")
+                {
+                    Dictionary<string, object> body = ReadJsonBody(req);
+                    string theme = body.ContainsKey("theme") ? JsonUtil.GetString(body, "theme", null) : null;
+                    bool? newYearMode = body.ContainsKey("newYearMode") ? (bool?)JsonUtil.GetBool(body, "newYearMode", false) : null;
+                    bool? autoOpenStand = body.ContainsKey("autoOpenStand") ? (bool?)JsonUtil.GetBool(body, "autoOpenStand", true) : null;
+                    if (!isRemote)
+                    {
+                        _configStore.UpdateUiPrefs(theme, newYearMode, autoOpenStand);
+                        if (theme != null)
+                        {
+                            Action<string> cb = OnThemeChanged;
+                            if (cb != null)
+                            {
+                                try { cb(theme); } catch { }
+                            }
+                        }
+                    }
+                    WriteJson(resp, 200, new Dictionary<string, object> { { "ok", true }, { "config", _configStore.GetSnapshot() } });
                     return;
                 }
 
@@ -2832,6 +2866,40 @@ namespace DetectorQALab
             resp.OutputStream.Close();
         }
 
+#if NET8_0_OR_GREATER
+        private List<string> ShowOpenFileDialogMulti(string title, string filter)
+        {
+            Func<string, string, List<string>> h = PickFilesHandler;
+            if (h != null)
+            {
+                try { return h(title, filter) ?? new List<string>(); }
+                catch { }
+            }
+            return new List<string>();
+        }
+
+        private string ShowOpenFileDialog(string title, string filter)
+        {
+            Func<string, string, string> h = PickFileHandler;
+            if (h != null)
+            {
+                try { return h(title, filter) ?? ""; }
+                catch { }
+            }
+            return "";
+        }
+
+        private string ShowFolderDialog(string title, string initialPath)
+        {
+            Func<string, string, string> h = PickFolderHandler;
+            if (h != null)
+            {
+                try { return h(title, initialPath) ?? ""; }
+                catch { }
+            }
+            return "";
+        }
+#else
         private static List<string> ShowOpenFileDialogMulti(string title, string filter)
         {
             List<string> result = new List<string>();
@@ -2960,6 +3028,7 @@ namespace DetectorQALab
             t.Join();
             return result;
         }
+#endif
 
         public void Dispose()
         {

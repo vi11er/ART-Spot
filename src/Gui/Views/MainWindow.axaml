@@ -1,0 +1,622 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:DetectorQALab.Gui.Controls"
+        x:Class="DetectorQALab.Gui.Views.MainWindow"
+        Title=""
+        Width="1420"
+        Height="924"
+        MinWidth="1024"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="PreferSystemChrome"
+        ExtendClientAreaTitleBarHeightHint="32"
+        Icon="avares://DetectorQALab/Assets/app.ico">
+
+  <Grid x:Name="RootOverlayHost">
+    <Grid RowDefinitions="32,62,*">
+
+      <!-- ROW 0: CALM EXTENDED TITLEBAR MENU STRIP -->
+      <Border Grid.Row="0" Background="{DynamicResource PanelBrush}">
+        <Grid ColumnDefinitions="Auto,*,142">
+          <Menu Grid.Column="0" Classes="titlebar-menu" VerticalAlignment="Center" Margin="10,0,0,0">
+            <MenuItem Header="Режимы">
+              <MenuItem x:Name="MiOpenWeb" Header="WEB UI" />
+              <MenuItem x:Name="MiLaunchTui" Header="TUI" />
+            </MenuItem>
+            <MenuItem Header="Инструменты">
+              <MenuItem x:Name="MiOpenLogsDir" Header="Открыть папку логов" />
+              <MenuItem x:Name="MiOpenCfgDir" Header="Открыть папку профиля" />
+            </MenuItem>
+            <MenuItem x:Name="MiAbout" Header="О программе" />
+          </Menu>
+          <Border x:Name="TitleDragArea" Grid.Column="1" Background="Transparent" />
+        </Grid>
+      </Border>
+
+      <!-- ROW 1: SINGLE CALM TOP HEADER (ART CUT VARIANT A1) -->
+      <Border Grid.Row="1"
+              Background="{DynamicResource PanelBrush}"
+              BorderBrush="{DynamicResource BorderSubtleBrush}"
+              BorderThickness="0,0,0,1"
+              Padding="22,0">
+        <Grid ColumnDefinitions="*,Auto">
+          <!-- Left: Brand + Divider + Nav Tabs -->
+          <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <Image x:Name="BrandLogoImg" Width="34" Height="34" Stretch="Uniform"
+                     Source="avares://DetectorQALab/Assets/logo.png" />
+              <TextBlock Text="ART Spot" FontSize="16" FontWeight="Bold"
+                         Foreground="{DynamicResource FgBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <Border Width="1" Height="22" Background="{DynamicResource LineBrush}" VerticalAlignment="Center" />
+
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+              <Button x:Name="NavStand" Classes="nav-tab active" Content="Стенд" />
+              <Button x:Name="NavLpr" Classes="nav-tab">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <TextBlock Text="LPR BBox" VerticalAlignment="Center" />
+                  <Border x:Name="NavLprBadge" IsVisible="False" CornerRadius="10"
+                          Background="{DynamicResource AccentBrush}" MinWidth="20" Height="19" Padding="6,0">
+                    <TextBlock x:Name="NavLprBadgeText" Text="0" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource AccentFgBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                </StackPanel>
+              </Button>
+              <Button x:Name="NavRule" Classes="nav-tab">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <TextBlock Text="Правила Rule" VerticalAlignment="Center" />
+                  <Border x:Name="NavRuleBadge" IsVisible="False" CornerRadius="10"
+                          Background="{DynamicResource AccentBrush}" MinWidth="20" Height="19" Padding="6,0">
+                    <TextBlock x:Name="NavRuleBadgeText" Text="0/7" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource AccentFgBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                </StackPanel>
+              </Button>
+              <Button x:Name="NavLogs" Classes="nav-tab" Content="Логи" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Right: Camera Pill + Icons + CTA -->
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+            <Button x:Name="BtnCamPopover" Classes="cam-pill" ToolTip.Tip="Подключение к камере">
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Ellipse x:Name="CamStatusDot" Width="7" Height="7" Fill="{DynamicResource MutedBrush}" />
+                <TextBlock x:Name="CamPillText" Text="Подключить камеру" MaxWidth="220"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <ContentControl x:Name="CamChevHost" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button x:Name="BtnCustomMedia" Classes="icon-btn" ToolTip.Tip="Свои файлы и детекторы" />
+            <Button x:Name="BtnSettings" Classes="icon-btn" ToolTip.Tip="Настройки" />
+            <Button x:Name="BtnQuickTheme" Classes="icon-btn" ToolTip.Tip="Светлая тема" />
+            <Button x:Name="BtnOpenStand" Classes="btn btn-primary" Padding="16,0" Content="Окно стенда" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- ROW 2: MAIN CONTENT TABS -->
+      <Grid Grid.Row="2" Background="{DynamicResource BgBrush}">
+
+        <!-- ==================== TAB 1: STAND ==================== -->
+        <Grid x:Name="TabStand" RowDefinitions="Auto,*" IsVisible="True">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="24,12,24,12">
+            <CheckBox x:Name="ChkAutoOpenStand" Classes="chk" Content="Авто-открытие" IsChecked="True" />
+            <TextBlock x:Name="StandEventStat" Grid.Column="1" Classes="mono dim"
+                       FontSize="11.5" VerticalAlignment="Center" />
+          </Grid>
+
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
+            <Grid x:Name="StandColumnsGrid" Margin="24,0,24,22" MaxWidth="1880" HorizontalAlignment="Stretch">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.65*" MaxWidth="1020" />
+                <ColumnDefinition Width="*" MinWidth="400" />
+              </Grid.ColumnDefinitions>
+
+              <!-- LEFT: DETECTOR PRESETS GRID -->
+              <ScrollViewer x:Name="PresetsScroll" Grid.Column="0" Margin="0,0,20,0"
+                            HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="PresetsHost" Spacing="0" Margin="0,0,4,10" />
+              </ScrollViewer>
+
+              <!-- RIGHT: UNIFIED INSPECTOR PANEL -->
+              <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12" Margin="0,10,0,10" ClipToBounds="False">
+                  <Grid ClipToBounds="False">
+                    <Border x:Name="ConsoleCard" Classes="card console-card" Padding="18">
+                      <StackPanel Spacing="14">
+                      <!-- Header -->
+                      <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,10,0">
+                          <TextBlock x:Name="ConsoleTitle" Text="QA Стенд" FontSize="16" FontWeight="Bold"
+                                     Foreground="{DynamicResource FgBrush}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock x:Name="ConsoleSub" Text="ART Spot" FontSize="12"
+                                     Foreground="{DynamicResource DimBrush}" />
+                        </StackPanel>
+                        <Border x:Name="StandPhaseBadge" Grid.Column="1" Classes="pill" VerticalAlignment="Top">
+                          <TextBlock x:Name="StandPhaseBadgeText" Text="Ожидание" />
+                        </Border>
+                      </Grid>
+
+                      <!-- Variant Chips -->
+                      <WrapPanel x:Name="VariantsWrap" Orientation="Horizontal" IsVisible="False" />
+
+                      <!-- Viewfinder Preview -->
+                      <Border x:Name="StandPreviewBox" CornerRadius="10" Height="246"
+                              Background="{DynamicResource StageBgBrush}" ClipToBounds="True">
+                        <Grid>
+                          <!-- 4 subtle viewfinder corner brackets -->
+                          <Border Width="14" Height="1.5" Background="{DynamicResource BracketBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,12,0,0" IsHitTestVisible="False" />
+                          <Border Width="1.5" Height="14" Background="{DynamicResource BracketBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,12,0,0" IsHitTestVisible="False" />
+                          <Border Width="14" Height="1.5" Background="{DynamicResource BracketBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0" IsHitTestVisible="False" />
+                          <Border Width="1.5" Height="14" Background="{DynamicResource BracketBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0" IsHitTestVisible="False" />
+                          <Border Width="14" Height="1.5" Background="{DynamicResource BracketBrush}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,12" IsHitTestVisible="False" />
+                          <Border Width="1.5" Height="14" Background="{DynamicResource BracketBrush}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,12" IsHitTestVisible="False" />
+                          <Border Width="14" Height="1.5" Background="{DynamicResource BracketBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,12" IsHitTestVisible="False" />
+                          <Border Width="1.5" Height="14" Background="{DynamicResource BracketBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,12" IsHitTestVisible="False" />
+
+                          <Image x:Name="PreviewImage" Stretch="Uniform" IsVisible="False" />
+                          <controls:VlcVideoSurface x:Name="PreviewVideo" MaxDecodeWidth="480" IsVisible="False" />
+
+                          <StackPanel x:Name="PreviewPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                            <ContentControl x:Name="PreviewPlaceholderIcon" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="PreviewPlaceholderText" Text="Выберите детектор" FontSize="12.5"
+                                       Foreground="{DynamicResource DimBrush}" TextAlignment="Center" />
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+
+                      <!-- Transport Bar -->
+                      <Grid ColumnDefinitions="Auto,*,Auto,*">
+                        <Button x:Name="BtnStandPlay" Grid.Column="0" Classes="btn btn-sm">
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ContentControl x:Name="IcoStandAuto" VerticalAlignment="Center" />
+                            <TextBlock Text="Авто" VerticalAlignment="Center" />
+                          </StackPanel>
+                        </Button>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                          <Button x:Name="BtnStandPrev" Classes="icon-btn" Width="34" Height="34" ToolTip.Tip="Предыдущий файл" />
+                          <Button x:Name="BtnStandPausePlay" Classes="transport-circle" IsEnabled="False" ToolTip.Tip="Пауза / Плей" />
+                          <Button x:Name="BtnStandStop" Classes="icon-btn" Width="34" Height="34" ToolTip.Tip="Остановить показ" />
+                          <Button x:Name="BtnStandNext" Classes="icon-btn" Width="34" Height="34" ToolTip.Tip="Следующий файл" />
+                        </StackPanel>
+                      </Grid>
+
+                      <!-- File Meta Row -->
+                      <Border x:Name="MetaFileRow" IsVisible="False"
+                              BorderBrush="{DynamicResource BorderSubtleBrush}"
+                              BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock x:Name="StandCurFile" Text="—" Classes="mono dim" FontSize="12"
+                                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0" />
+                          <Border Grid.Column="1" Classes="pill">
+                            <TextBlock x:Name="StandCurIndex" Text="0 / 0" FontFamily="{StaticResource MonoFont}" />
+                          </Border>
+                        </Grid>
+                      </Border>
+
+                      <!-- Timing & Options Row -->
+                      <WrapPanel Orientation="Horizontal">
+                        <StackPanel x:Name="WrapSlideSec" Orientation="Horizontal" Spacing="6" Margin="0,0,14,6" VerticalAlignment="Center" IsVisible="False">
+                          <TextBlock Text="Показ (с):" Classes="dim" FontSize="12.5" VerticalAlignment="Center" />
+                          <TextBox x:Name="InpSlideSec" Text="5" Classes="input input-sm mono" Width="64" />
+                        </StackPanel>
+                        <StackPanel x:Name="WrapBlackSec" Orientation="Horizontal" Spacing="6" Margin="0,0,14,6" VerticalAlignment="Center" IsVisible="False">
+                          <TextBlock Text="Пауза (с):" Classes="dim" FontSize="12.5" VerticalAlignment="Center" />
+                          <TextBox x:Name="InpBlackSec" Text="2" Classes="input input-sm mono" Width="64" />
+                        </StackPanel>
+                        <CheckBox x:Name="ChkLoopVideo" Classes="chk" Content="Повтор видео" IsChecked="True" Margin="0,0,14,6" />
+                        <CheckBox x:Name="ChkShowLabel" Classes="chk" Content="Подпись" Margin="0,0,0,6"
+                                  ToolTip.Tip="Не включайте при тестировании номеров — текст может мешать камере" />
+                      </WrapPanel>
+                    </StackPanel>
+                    </Border>
+                    <controls:SnowRoofControl x:Name="ConsoleSnowRoof"
+                                              VerticalAlignment="Top"
+                                              Margin="0,-10,0,0"
+                                              IsVisible="False" />
+                  </Grid>
+
+                  <!-- LPR ANIMATOR CONTROLS PANEL -->
+                  <Border x:Name="LprAnimatorPanel" Classes="card" Padding="14,11" IsVisible="False">
+                    <StackPanel Spacing="7">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ContentControl x:Name="IcoLprHeader" VerticalAlignment="Center" />
+                        <TextBlock Text="Настройки номеров (LPR)" FontSize="13.5" FontWeight="Bold"
+                                   Foreground="{DynamicResource FgBrush}" VerticalAlignment="Center" />
+                      </StackPanel>
+
+                      <StackPanel Spacing="5">
+                        <TextBlock Text="Регион" Classes="dim" FontSize="11.5" />
+                        <WrapPanel x:Name="LprRegionPills" Orientation="Horizontal" />
+                      </StackPanel>
+
+                      <Grid ColumnDefinitions="1.2*,*">
+                        <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,8,0">
+                          <TextBlock Text="Страна / выборка" Classes="dim" FontSize="11.5" />
+                          <ComboBox x:Name="LprCountrySelect" Classes="select" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5">
+                          <TextBlock Text="Тип номера" Classes="dim" FontSize="11.5" />
+                          <ComboBox x:Name="LprTypeSelect" Classes="select" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                      </Grid>
+
+                      <StackPanel Spacing="5">
+                        <TextBlock Text="Анимация" Classes="dim" FontSize="11.5" />
+                        <StackPanel x:Name="LprModePills" Orientation="Horizontal" Spacing="6" />
+                      </StackPanel>
+
+                      <WrapPanel Orientation="Horizontal">
+                        <StackPanel Spacing="5" Margin="0,0,14,4">
+                          <TextBlock Text="Длительность" Classes="dim" FontSize="11.5" />
+                          <StackPanel x:Name="LprSpeedPills" Orientation="Horizontal" Spacing="5" />
+                        </StackPanel>
+                        <StackPanel Spacing="5" Margin="0,0,0,4">
+                          <TextBlock Text="Размер" Classes="dim" FontSize="11.5" />
+                          <StackPanel x:Name="LprScalePills" Orientation="Horizontal" Spacing="5" />
+                        </StackPanel>
+                      </WrapPanel>
+
+                      <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="5">
+                          <TextBlock Text="Цвет фона" Classes="dim" FontSize="11.5" />
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <StackPanel x:Name="LprBackdropPills" Orientation="Horizontal" Spacing="5" />
+                            <Button x:Name="BtnLprCustomColor" Classes="btn btn-sm" Width="32" Height="29" Padding="0"
+                                    ToolTip.Tip="Свой цвет фона (hex)">
+                              <Border x:Name="LprCustomSwatch" Width="18" Height="16" CornerRadius="4" Background="#374151" />
+                            </Button>
+                          </StackPanel>
+                        </StackPanel>
+                        <CheckBox x:Name="ChkLprLoopSingle" Grid.Column="1" Classes="chk" Content="Зациклить номер"
+                                  VerticalAlignment="Bottom" Margin="8,0,0,3" />
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- ==================== TAB 2: LPR BBOX ==================== -->
+        <Grid x:Name="TabLpr" RowDefinitions="Auto,*" IsVisible="False">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="24,12,24,12">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Name="BtnLprProbe" Classes="btn btn-sm" Content="Опросить камеру" />
+              <Button x:Name="BtnLprLaunchStand" Classes="btn btn-sm" />
+              <Button x:Name="BtnLprTogglePoll" Classes="btn btn-success btn-sm" IsEnabled="False" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+              <Button x:Name="BtnLprImportPcap" Classes="btn btn-sm" />
+              <Button x:Name="BtnLprPasteJson" Classes="btn btn-sm" />
+              <Button x:Name="BtnLprDemo" Classes="btn btn-sm" />
+              <Button x:Name="BtnLprClear" Classes="btn btn-sm btn-ghost-danger" />
+              <Button x:Name="BtnLprSaveProof" Classes="btn btn-primary btn-sm" IsEnabled="False" />
+            </StackPanel>
+          </Grid>
+
+          <Grid Grid.Row="1" ColumnDefinitions="440,*" Margin="24,0,24,22">
+            <!-- Left -->
+            <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*" Margin="0,0,16,0">
+              <Border Grid.Row="0" Classes="card-tight" Margin="0,0,0,12">
+                <StackPanel Spacing="9">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBox x:Name="LprEnvInput" Classes="input mono" Watermark="Модель и прошивка камеры" Margin="0,0,8,0" />
+                    <Border x:Name="LprCapBadge" Grid.Column="1" Classes="pill">
+                      <TextBlock x:Name="LprCapBadgeText" Text="LPR: —" />
+                    </Border>
+                  </Grid>
+                  <CheckBox x:Name="ChkLprAbsent" Classes="chk" Content="На камере нет детектора LPR" />
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Row="1" Classes="card-tight" Margin="0,0,0,12">
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Автопроверка" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
+                    <Border x:Name="LprOverallBadge" Grid.Column="1" Classes="pill">
+                      <TextBlock x:Name="LprOverallBadgeText" Text="Ожидание" />
+                    </Border>
+                  </Grid>
+                  <StackPanel x:Name="LprChecklistHost" Spacing="0" />
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Row="2" Classes="card-tight">
+                <Grid RowDefinitions="Auto,*">
+                  <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+                    <TextBlock Text="Пойманные сработки LPR" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
+                    <CheckBox x:Name="ChkLprFilledOnly" Grid.Column="1" Classes="chk" Content="Только заполненные" Margin="0,0,8,0" />
+                    <Border Grid.Column="2" Classes="pill">
+                      <TextBlock x:Name="LprEvCount" Text="0" FontFamily="{StaticResource MonoFont}" />
+                    </Border>
+                  </Grid>
+                  <ScrollViewer Grid.Row="1">
+                    <StackPanel x:Name="LprEventListHost" Spacing="0" />
+                  </ScrollViewer>
+                </Grid>
+              </Border>
+            </Grid>
+
+            <!-- Right -->
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Spacing="12">
+                <Border Classes="card-tight">
+                  <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="Визуализация BBox" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
+                        <Border x:Name="LprResBadge" Classes="pill">
+                          <TextBlock x:Name="LprResBadgeText" Text="—" FontFamily="{StaticResource MonoFont}" />
+                        </Border>
+                      </StackPanel>
+                      <Button x:Name="BtnLprToggleBox" Grid.Column="1" Classes="btn btn-sm" IsEnabled="False" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,196">
+                      <Border Grid.Column="0" CornerRadius="10" BorderThickness="1"
+                              BorderBrush="{DynamicResource BorderSubtleBrush}"
+                              Background="{DynamicResource StageBgBrush}"
+                              MinHeight="240" MaxHeight="400" ClipToBounds="True" Margin="0,0,12,0">
+                        <Grid>
+                          <controls:BBoxCanvasControl x:Name="LprBBoxCanvas" IsVisible="False" />
+                          <StackPanel x:Name="LprSnapEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                            <ContentControl x:Name="IcoBBoxEmpty" HorizontalAlignment="Center" />
+                            <TextBlock Text="Выберите сработку LPR слева" Classes="dim" FontSize="12.5" />
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+
+                      <Border Grid.Column="1" CornerRadius="10" BorderThickness="1"
+                              BorderBrush="{DynamicResource BorderSubtleBrush}"
+                              Background="{DynamicResource StageBgBrush}" Padding="12">
+                        <Grid RowDefinitions="Auto,*,Auto">
+                          <TextBlock Text="PlateImg" FontSize="11.5" FontWeight="SemiBold" Classes="dim" />
+                          <Image x:Name="LprCropImage" Grid.Row="1" MaxHeight="160" Stretch="Uniform" IsVisible="False" Margin="0,8" />
+                          <StackPanel x:Name="LprCropEmpty" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                            <ContentControl x:Name="IcoCropEmpty" HorizontalAlignment="Center" />
+                            <TextBlock Text="Нет кропа" Classes="muted" FontSize="12" />
+                          </StackPanel>
+                          <TextBlock x:Name="LprCropSize" Grid.Row="2" Text="—" Classes="mono dim" FontSize="11.5" HorizontalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <Border Classes="card-tight">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="Координаты из JSON" FontSize="13.5" FontWeight="Bold" />
+                    <Border CornerRadius="10" BorderThickness="1"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            Background="{DynamicResource StageBgBrush}" Padding="14,12">
+                      <SelectableTextBlock x:Name="LprCoordsText" Classes="mono" FontSize="12" LineHeight="19" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                </Border>
+
+                <Border Classes="card-tight" Padding="10,6">
+                  <Expander HorizontalAlignment="Stretch" Header="Полный JSON события" Background="Transparent" BorderThickness="0">
+                    <Border CornerRadius="10" BorderThickness="1"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            Background="{DynamicResource StageBgBrush}" Padding="14,12" Margin="0,8,0,0" MaxHeight="240">
+                      <ScrollViewer>
+                        <SelectableTextBlock x:Name="LprRawJsonText" Text="{}{}" Classes="mono dim" FontSize="12" LineHeight="19" TextWrapping="Wrap" />
+                      </ScrollViewer>
+                    </Border>
+                  </Expander>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </Grid>
+
+        <!-- ==================== TAB 3: RULE CHECK ==================== -->
+        <Grid x:Name="TabRule" RowDefinitions="Auto,*" IsVisible="False">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="24,12,24,12">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Name="BtnRuleProbe" Classes="btn btn-sm" Content="Опросить камеру" />
+              <Button x:Name="BtnRuleTogglePoll" Classes="btn btn-success btn-sm" IsEnabled="False" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+              <Button x:Name="BtnRuleImportPcap" Classes="btn btn-sm" />
+              <Button x:Name="BtnRulePasteJson" Classes="btn btn-sm" />
+              <Button x:Name="BtnRuleDemo" Classes="btn btn-sm" />
+              <Button x:Name="BtnRuleClear" Classes="btn btn-sm btn-ghost-danger" />
+              <Button x:Name="BtnRuleSaveProof" Classes="btn btn-primary btn-sm" />
+            </StackPanel>
+          </Grid>
+
+          <Grid Grid.Row="1" ColumnDefinitions="1.18*,0.92*" Margin="24,0,24,22">
+            <!-- Left: Matrix -->
+            <Grid Grid.Column="0" RowDefinitions="Auto,*" Margin="0,0,16,0">
+              <Border Grid.Row="0" Classes="card-tight" Margin="0,0,0,12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox x:Name="RuleEnvInput" Classes="input mono" Watermark="Модель и прошивка камеры" Margin="0,0,8,0" />
+                  <Border x:Name="RuleOverallBadge" Grid.Column="1" Classes="pill">
+                    <TextBlock x:Name="RuleOverallBadgeText" Text="0 / 7" FontFamily="{StaticResource MonoFont}" />
+                  </Border>
+                </Grid>
+              </Border>
+
+              <Border Grid.Row="1" Classes="card-tight" Padding="0" ClipToBounds="True" VerticalAlignment="Top">
+                <StackPanel>
+                  <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="12,11">
+                    <Grid ColumnDefinitions="*,84,96,96,134,58">
+                      <TextBlock Text="Детектор" FontSize="11.5" FontWeight="SemiBold" Classes="dim" />
+                      <TextBlock Grid.Column="1" Text="Камера" FontSize="11.5" FontWeight="SemiBold" Classes="dim" />
+                      <TextBlock Grid.Column="2" Text="Зоны" FontSize="11.5" FontWeight="SemiBold" Classes="dim" />
+                      <TextBlock Grid.Column="3" Text="rule" FontSize="11.5" FontWeight="SemiBold" Classes="dim" />
+                      <TextBlock Grid.Column="4" Text="Статус" FontSize="11.5" FontWeight="SemiBold" Classes="dim" />
+                      <TextBlock Grid.Column="5" Text="Стенд" FontSize="11.5" FontWeight="SemiBold" Classes="dim" HorizontalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                  <StackPanel x:Name="RuleMatrixHost" />
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- Right: Events + Highlighted JSON -->
+            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
+              <Border Grid.Row="0" Classes="card-tight" Margin="0,0,0,12">
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock x:Name="RuleDetailTitle" Text="Выберите детектор слева" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
+                    <StackPanel x:Name="RuleDetailBadgesHost" Grid.Column="1" Orientation="Horizontal" Spacing="6" />
+                  </Grid>
+                  <TextBlock x:Name="RuleDetailHint" Text="Нажмите «Опросить камеру», загрузите .pcapng или нажмите «Демо»."
+                             Classes="dim" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Row="1" Classes="card-tight" Margin="0,0,0,12">
+                <Grid RowDefinitions="Auto,*">
+                  <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+                    <TextBlock Text="События детектора" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
+                    <CheckBox x:Name="ChkRuleFilledOnly" Grid.Column="1" Classes="chk" Content="Только заполненные" Margin="0,0,8,0" />
+                    <Border Grid.Column="2" Classes="pill">
+                      <TextBlock x:Name="RuleEvCount" Text="0" FontFamily="{StaticResource MonoFont}" />
+                    </Border>
+                  </Grid>
+                  <ScrollViewer Grid.Row="1">
+                    <StackPanel x:Name="RuleEventListHost" Spacing="0" />
+                  </ScrollViewer>
+                </Grid>
+              </Border>
+
+              <Border Grid.Row="2" Classes="card-tight">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="JSON события" FontSize="13.5" FontWeight="Bold" />
+                  <Border CornerRadius="10" BorderThickness="1"
+                          BorderBrush="{DynamicResource BorderSubtleBrush}"
+                          Background="{DynamicResource StageBgBrush}" Padding="14,12" Height="220">
+                    <ScrollViewer>
+                      <SelectableTextBlock x:Name="RuleRawJsonText" Classes="mono" FontSize="12" LineHeight="19" TextWrapping="Wrap" />
+                    </ScrollViewer>
+                  </Border>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Grid>
+        </Grid>
+
+        <!-- ==================== TAB 4: LOGS ==================== -->
+        <Grid x:Name="TabLogs" RowDefinitions="Auto,*" Margin="24,14,24,22" IsVisible="False">
+          <Border Grid.Row="0" Classes="card-tight" Margin="0,0,0,12">
+            <StackPanel Spacing="9">
+              <Grid ColumnDefinitions="134,*,Auto,Auto,Auto,Auto">
+                <ComboBox x:Name="LogLevelFilter" Grid.Column="0" Classes="select select-sm" SelectedIndex="0" Margin="0,0,8,0">
+                  <ComboBoxItem Content="Все уровни" Tag="ALL" />
+                  <ComboBoxItem Content="INFO" Tag="INFO" />
+                  <ComboBoxItem Content="WARN" Tag="WARN" />
+                  <ComboBoxItem Content="ERROR" Tag="ERROR" />
+                </ComboBox>
+                <TextBox x:Name="LogSearchInput" Grid.Column="1" Classes="input input-sm"
+                         Watermark="Поиск по модулю или тексту..." Margin="0,0,10,0" />
+                <CheckBox x:Name="ChkLogAutoRefresh" Grid.Column="2" Classes="chk" Content="Автообновление"
+                          IsChecked="True" Margin="0,0,10,0" />
+                <Button x:Name="BtnLogsRefresh" Grid.Column="3" Classes="btn btn-sm" Margin="0,0,8,0" />
+                <Button x:Name="BtnLogsDownload" Grid.Column="4" Classes="btn btn-sm" Margin="0,0,8,0" />
+                <Button x:Name="BtnLogsClear" Grid.Column="5" Classes="btn btn-sm btn-ghost-danger" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock x:Name="LogFilePathText" Text="Файл лога: —" Classes="mono dim" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="LogTotalText" Grid.Column="1" Text="Записей в буфере: 0" Classes="mono dim" FontSize="11.5" Margin="12,0,0,0" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Row="1" Classes="card-tight" Padding="0" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*">
+              <Border Grid.Row="0" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+                <Grid ColumnDefinitions="172,78,128,*">
+                  <TextBlock Text="Время" FontSize="11.5" FontWeight="SemiBold" Classes="dim" />
+                  <TextBlock Grid.Column="1" Text="Уровень" FontSize="11.5" FontWeight="SemiBold" Classes="dim" />
+                  <TextBlock Grid.Column="2" Text="Модуль" FontSize="11.5" FontWeight="SemiBold" Classes="dim" />
+                  <TextBlock Grid.Column="3" Text="Сообщение" FontSize="11.5" FontWeight="SemiBold" Classes="dim" />
+                </Grid>
+              </Border>
+              <ScrollViewer Grid.Row="1">
+                <StackPanel x:Name="LogRowsHost" />
+              </ScrollViewer>
+            </Grid>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
+
+    <!-- CAMERA POPOVER OVERLAY (Zero Airspace!) -->
+    <Border x:Name="CamPopoverBackdrop" Background="Transparent" IsVisible="False" />
+    <Border x:Name="CamPopoverPanel" IsVisible="False"
+            HorizontalAlignment="Right" VerticalAlignment="Top"
+            Margin="0,100,152,0" Width="388"
+            Background="{DynamicResource PanelBrush}"
+            BorderBrush="{DynamicResource BorderStrongBrush}"
+            BorderThickness="1" CornerRadius="14" Padding="16">
+      <Border.Effect>
+        <DropShadowEffect BlurRadius="32" OffsetY="14" Color="#77000000" />
+      </Border.Effect>
+      <StackPanel Spacing="12">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Подключение камеры" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource FgBrush}" />
+          <TextBlock x:Name="ReaderText" Grid.Column="1" Classes="mono muted" FontSize="11" VerticalAlignment="Center" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <ComboBox x:Name="CamProfileSelect" Classes="select" HorizontalAlignment="Stretch" Margin="0,0,6,0" />
+          <Button x:Name="BtnSaveCam" Grid.Column="1" Classes="icon-btn sq-34" Margin="0,0,6,0" ToolTip.Tip="Сохранить профиль" />
+          <Button x:Name="BtnDelCam" Grid.Column="2" Classes="icon-btn sq-34 danger-hover" ToolTip.Tip="Удалить профиль" />
+        </Grid>
+
+        <Grid ColumnDefinitions="88,*,72">
+          <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,8,0">
+            <TextBlock Text="Протокол" FontSize="12" FontWeight="SemiBold" Classes="dim" />
+            <ComboBox x:Name="CamProtoSelect" Classes="select" HorizontalAlignment="Stretch" SelectedIndex="0">
+              <ComboBoxItem Content="HTTP" Tag="http" />
+              <ComboBoxItem Content="HTTPS" Tag="https" />
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,8,0">
+            <TextBlock Text="IP-адрес" FontSize="12" FontWeight="SemiBold" Classes="dim" />
+            <TextBox x:Name="CamIpInput" Classes="input mono" Watermark="192.168.1.10" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Spacing="5">
+            <TextBlock Text="Порт" FontSize="12" FontWeight="SemiBold" Classes="dim" />
+            <TextBox x:Name="CamPortInput" Classes="input mono" Text="80" />
+          </StackPanel>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,*">
+          <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,8,0">
+            <TextBlock Text="Логин" FontSize="12" FontWeight="SemiBold" Classes="dim" />
+            <TextBox x:Name="CamUserInput" Classes="input" Text="admin" Watermark="admin" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="5">
+            <TextBlock Text="Пароль" FontSize="12" FontWeight="SemiBold" Classes="dim" />
+            <TextBox x:Name="CamPassInput" Classes="input" PasswordChar="•" Watermark="Пароль" />
+          </StackPanel>
+        </Grid>
+
+        <Button x:Name="BtnConnect" Classes="btn btn-primary" HorizontalAlignment="Stretch" Content="Подключиться" />
+
+        <StackPanel x:Name="CamPopStatus" Spacing="3" IsVisible="False">
+          <TextBlock x:Name="CamModelText" Classes="mono dim" FontSize="11.5" TextWrapping="Wrap" />
+          <TextBlock x:Name="CamErrText" FontSize="11.5" Foreground="{DynamicResource DangerFgBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- NEW YEAR SNOW OVERLAY -->
+    <controls:SnowOverlayControl x:Name="SnowOverlay" IsVisible="False" />
+
+    <!-- TOAST NOTIFICATIONS -->
+    <StackPanel x:Name="ToastHost" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,20,20" Spacing="8" IsHitTestVisible="True" />
+  </Grid>
+</Window>

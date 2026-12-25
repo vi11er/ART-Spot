@@ -13,7 +13,8 @@
       try {
         var t = localStorage.getItem("dqalab_theme_v2");
         document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark");
-        if (localStorage.getItem("dqalab_newyear") === "1") {
+        var m = new Date().getMonth();
+        if ((m === 11 || m === 0) && localStorage.getItem("dqalab_newyear") === "1") {
           document.documentElement.setAttribute("data-newyear", "1");
         }
       } catch (e) {
@@ -21,7 +22,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/styles.css?v=8" />
+  <link rel="stylesheet" href="/styles.css?v=9" />
 </head>
 <body>
 <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
@@ -188,6 +189,16 @@
         <!-- RIGHT: UNIFIED INSPECTOR PANEL (ART CUT STYLE) -->
         <aside class="stand-console">
           <div class="card console-card">
+            <svg class="console-snow-roof" viewBox="0 0 400 14" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="snowRoofGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f7fbff" />
+                  <stop offset="65%" stop-color="#dfeefb" />
+                  <stop offset="100%" stop-color="#aac7e5" />
+                </linearGradient>
+              </defs>
+              <path d="M4,12 Q16,3 42,6 Q76,10 112,4 Q152,0 192,6 Q230,10 268,4 Q308,1 348,6 Q378,8 396,12 L394,13 Q300,11 200,13 Q100,11 6,13 Z" fill="url(#snowRoofGrad)" />
+            </svg>
             <div class="console-head">
               <div class="console-head-meta">
                 <div id="consoleTitle" class="hero-title">QA Стенд</div>
@@ -843,7 +854,7 @@
         </div>
       </div>
 
-      <div class="winter-toggle-row">
+      <div id="winterToggleRow" class="winter-toggle-row">
         <div class="winter-toggle-left">
           <svg class="winter-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="2" x2="12" y2="22"></line>
@@ -945,6 +956,6 @@
 
 <div id="toastWrap" class="toast-wrap"></div>
 
-<script src="/app.js?v=9"></script>
+<script src="/app.js?v=11"></script>
 </body>
 </html>

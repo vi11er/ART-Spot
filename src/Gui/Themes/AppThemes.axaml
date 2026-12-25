@@ -1,0 +1,125 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <FontFamily x:Key="AppFont">avares://DetectorQALab/Assets/Fonts#Manrope, Segoe UI</FontFamily>
+  <FontFamily x:Key="MonoFont">Cascadia Code, Consolas, Courier New</FontFamily>
+
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="BgBrush" Color="#19191E" />
+      <SolidColorBrush x:Key="PanelBrush" Color="#212127" />
+      <SolidColorBrush x:Key="ChipBrush" Color="#2B2B33" />
+      <SolidColorBrush x:Key="ChipHoverBrush" Color="#34343E" />
+      <SolidColorBrush x:Key="InputBgBrush" Color="#1A1A20" />
+      <SolidColorBrush x:Key="StageBgBrush" Color="#15151A" />
+      <SolidColorBrush x:Key="LineBrush" Color="#39393F" />
+      <SolidColorBrush x:Key="BorderSubtleBrush" Color="#12FFFFFF" />
+      <SolidColorBrush x:Key="BorderStrongBrush" Color="#20FFFFFF" />
+      <SolidColorBrush x:Key="FgBrush" Color="#E2E2E8" />
+      <SolidColorBrush x:Key="DimBrush" Color="#A8A8B5" />
+      <SolidColorBrush x:Key="MutedBrush" Color="#787889" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#9686C4" />
+      <SolidColorBrush x:Key="AccentHoverBrush" Color="#A596D1" />
+      <SolidColorBrush x:Key="AccentFgBrush" Color="#17151E" />
+      <SolidColorBrush x:Key="TimeBrush" Color="#BBABE0" />
+      <SolidColorBrush x:Key="BedBrush" Color="#2D2939" />
+      <SolidColorBrush x:Key="BedHoverBrush" Color="#363145" />
+      <SolidColorBrush x:Key="AccentBorderBrush" Color="#6B9686C4" />
+      <SolidColorBrush x:Key="PlayBrush" Color="#393A43" />
+      <SolidColorBrush x:Key="OkBgBrush" Color="#1C2F29" />
+      <SolidColorBrush x:Key="OkFgBrush" Color="#5CD6A5" />
+      <SolidColorBrush x:Key="WarnBgBrush" Color="#31291D" />
+      <SolidColorBrush x:Key="WarnFgBrush" Color="#F0BE59" />
+      <SolidColorBrush x:Key="DangerBrush" Color="#C93B47" />
+      <SolidColorBrush x:Key="DangerBgBrush" Color="#361F24" />
+      <SolidColorBrush x:Key="DangerFgBrush" Color="#EF8A93" />
+      <SolidColorBrush x:Key="InfoBgBrush" Color="#232937" />
+      <SolidColorBrush x:Key="InfoFgBrush" Color="#93B0DF" />
+      <SolidColorBrush x:Key="JsonKeyBrush" Color="#C5B4F0" />
+      <SolidColorBrush x:Key="JsonStrBrush" Color="#7DE0B7" />
+      <SolidColorBrush x:Key="JsonNumBrush" Color="#F0BE59" />
+      <SolidColorBrush x:Key="JsonBoolBrush" Color="#93B0DF" />
+      <SolidColorBrush x:Key="BackdropBrush" Color="#B009090F" />
+      <SolidColorBrush x:Key="BracketBrush" Color="#3DFFFFFF" />
+      <SolidColorBrush x:Key="StarGoldBrush" Color="#F5B841" />
+      <SolidColorBrush x:Key="StarActiveBrush" Color="#FDE047" />
+      <SolidColorBrush x:Key="FrostBorderBrush" Color="#4DBAE6FD" />
+      <SolidColorBrush x:Key="FrostHoverBorderBrush" Color="#82BAE6FD" />
+      <SolidColorBrush x:Key="FrostSubtleBorderBrush" Color="#2CBAE6FD" />
+      <LinearGradientBrush x:Key="FrostBtnBgBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#38475C" Offset="0" />
+        <GradientStop Color="#2B3140" Offset="0.45" />
+        <GradientStop Color="#282B36" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="FrostBtnHoverBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#445771" Offset="0" />
+        <GradientStop Color="#353E52" Offset="0.5" />
+        <GradientStop Color="#303546" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="FrostPrimaryBgBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#B8BDEA" Offset="0" />
+        <GradientStop Color="#9686C4" Offset="0.32" />
+        <GradientStop Color="#8979B8" Offset="1" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="FrostPrimaryBorderBrush" Color="#7AE0F2FE" />
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="BgBrush" Color="#EFF0F4" />
+      <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ChipBrush" Color="#F1F1F6" />
+      <SolidColorBrush x:Key="ChipHoverBrush" Color="#E6E7EF" />
+      <SolidColorBrush x:Key="InputBgBrush" Color="#F4F5F8" />
+      <SolidColorBrush x:Key="StageBgBrush" Color="#F4F5F8" />
+      <SolidColorBrush x:Key="LineBrush" Color="#DBDCE5" />
+      <SolidColorBrush x:Key="BorderSubtleBrush" Color="#1521212A" />
+      <SolidColorBrush x:Key="BorderStrongBrush" Color="#2621212A" />
+      <SolidColorBrush x:Key="FgBrush" Color="#21212A" />
+      <SolidColorBrush x:Key="DimBrush" Color="#626575" />
+      <SolidColorBrush x:Key="MutedBrush" Color="#848798" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#724BCB" />
+      <SolidColorBrush x:Key="AccentHoverBrush" Color="#643EBE" />
+      <SolidColorBrush x:Key="AccentFgBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TimeBrush" Color="#724BCB" />
+      <SolidColorBrush x:Key="BedBrush" Color="#EEE8FF" />
+      <SolidColorBrush x:Key="BedHoverBrush" Color="#E4DBFD" />
+      <SolidColorBrush x:Key="AccentBorderBrush" Color="#5C724BCB" />
+      <SolidColorBrush x:Key="PlayBrush" Color="#724BCB" />
+      <SolidColorBrush x:Key="OkBgBrush" Color="#E6F6EE" />
+      <SolidColorBrush x:Key="OkFgBrush" Color="#167C51" />
+      <SolidColorBrush x:Key="WarnBgBrush" Color="#FDF3E1" />
+      <SolidColorBrush x:Key="WarnFgBrush" Color="#A96306" />
+      <SolidColorBrush x:Key="DangerBrush" Color="#CF3442" />
+      <SolidColorBrush x:Key="DangerBgBrush" Color="#FDECEE" />
+      <SolidColorBrush x:Key="DangerFgBrush" Color="#BF2C3A" />
+      <SolidColorBrush x:Key="InfoBgBrush" Color="#EAF0FA" />
+      <SolidColorBrush x:Key="InfoFgBrush" Color="#3B62A8" />
+      <SolidColorBrush x:Key="JsonKeyBrush" Color="#6642B8" />
+      <SolidColorBrush x:Key="JsonStrBrush" Color="#167C51" />
+      <SolidColorBrush x:Key="JsonNumBrush" Color="#A96306" />
+      <SolidColorBrush x:Key="JsonBoolBrush" Color="#3B62A8" />
+      <SolidColorBrush x:Key="BackdropBrush" Color="#5C181822" />
+      <SolidColorBrush x:Key="BracketBrush" Color="#3821212A" />
+      <SolidColorBrush x:Key="StarGoldBrush" Color="#D98A09" />
+      <SolidColorBrush x:Key="StarActiveBrush" Color="#FDE047" />
+      <SolidColorBrush x:Key="FrostBorderBrush" Color="#5960A5FA" />
+      <SolidColorBrush x:Key="FrostHoverBorderBrush" Color="#943B82F6" />
+      <SolidColorBrush x:Key="FrostSubtleBorderBrush" Color="#3D60A5FA" />
+      <LinearGradientBrush x:Key="FrostBtnBgBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#F8FCFF" Offset="0" />
+        <GradientStop Color="#ECF4FC" Offset="0.5" />
+        <GradientStop Color="#E3EEFA" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="FrostBtnHoverBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#E1EEFB" Offset="0.5" />
+        <GradientStop Color="#D7E7F8" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="FrostPrimaryBgBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#9483E6" Offset="0" />
+        <GradientStop Color="#724BCB" Offset="0.34" />
+        <GradientStop Color="#6640BE" Offset="1" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="FrostPrimaryBorderBrush" Color="#7ABAE6FD" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

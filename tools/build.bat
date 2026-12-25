@@ -8,42 +8,34 @@ if not exist "%CSC%" (
   exit /b 1
 )
 
+set "DOTNET=dotnet"
+where dotnet >nul 2>&1
+if errorlevel 1 (
+  if exist "C:\Program Files\dotnet\dotnet.exe" (
+    set "DOTNET=C:\Program Files\dotnet\dotnet.exe"
+  ) else (
+    echo [ERROR] .NET 8 SDK not found. Install it via: winget install --id Microsoft.DotNet.SDK.8 --exact
+    exit /b 1
+  )
+)
+
 if not exist "bin" mkdir "bin"
-copy /Y "lib\Microsoft.Web.WebView2.Core.dll" "bin\" >nul
-copy /Y "lib\Microsoft.Web.WebView2.WinForms.dll" "bin\" >nul
-copy /Y "lib\WebView2Loader.dll" "bin\" >nul
+
+del /q "bin\*.pdb" 2>nul
+
+echo Publishing bin\DetectorQALab.exe (Native Avalonia GUI, .NET 8 win-x64)...
+"%DOTNET%" publish "src\Gui\DetectorQALab.Gui.csproj" -c Release -r win-x64 --self-contained true -o "bin"
 if errorlevel 1 (
-  echo [FAILED] Could not copy WebView2 DLLs from lib\ to bin\.
+  echo [FAILED] Publish failed for bin\DetectorQALab.exe.
   exit /b 1
 )
 
-echo Building bin\DetectorQALab.exe (GUI)...
-"%CSC%" /nologo /target:winexe /optimize+ /codepage:65001 /utf8output /win32icon:ui\app.ico /out:bin\DetectorQALab.exe ^
-  /reference:System.dll ^
-  /reference:System.Core.dll ^
-  /reference:System.Web.Extensions.dll ^
-  /reference:System.Drawing.dll ^
-  /reference:System.Windows.Forms.dll ^
-  /reference:System.IO.Compression.dll ^
-  /reference:System.IO.Compression.FileSystem.dll ^
-  /reference:lib\Microsoft.Web.WebView2.Core.dll ^
-  /reference:lib\Microsoft.Web.WebView2.WinForms.dll ^
-  src\Models.cs ^
-  src\AppLogger.cs ^
-  src\ConfigStore.cs ^
-  src\MediaLibrary.cs ^
-  src\RaysharpClient.cs ^
-  src\CheckSuiteService.cs ^
-  src\LocalServer.cs ^
-  src\GuiShell.cs ^
-  src\Program.cs
+if exist "bin\libvlc\win-x86" rmdir /s /q "bin\libvlc\win-x86"
+if exist "src\Gui\bin" rmdir /s /q "src\Gui\bin"
+if exist "src\Gui\obj" rmdir /s /q "src\Gui\obj"
+del /q "bin\*.pdb" 2>nul
 
-if errorlevel 1 (
-  echo [FAILED] Build failed for bin\DetectorQALab.exe.
-  exit /b 1
-)
-
-echo Building bin\DetectorQALab.Tui.exe (TUI + WEB Server)...
+echo Building bin\DetectorQALab.Tui.exe (TUI + WEB Server, .NET 4.0)...
 "%CSC%" /nologo /target:exe /define:CONSOLE_HOST /optimize+ /codepage:65001 /utf8output /win32icon:ui\app.ico /out:bin\DetectorQALab.Tui.exe ^
   /reference:System.dll ^
   /reference:System.Core.dll ^
@@ -77,23 +69,19 @@ if errorlevel 1 (
 
 if /I "%~1"=="--no-hide" (
   attrib -h "bin" >nul 2>&1
-  attrib -h "lib" >nul 2>&1
   attrib -h "media" >nul 2>&1
-  attrib -h "openspec" >nul 2>&1
   attrib -h "src" >nul 2>&1
   attrib -h "ui" >nul 2>&1
   attrib -h "tools" >nul 2>&1
   attrib -h ".gitignore" >nul 2>&1
 ) else (
   attrib +h "bin" >nul 2>&1
-  attrib +h "lib" >nul 2>&1
   attrib +h "media" >nul 2>&1
-  attrib +h "openspec" >nul 2>&1
   attrib +h "src" >nul 2>&1
   attrib +h "ui" >nul 2>&1
   attrib +h "tools" >nul 2>&1
   attrib +h ".gitignore" >nul 2>&1
 )
 
-echo [OK] bin\DetectorQALab.exe and bin\DetectorQALab.Tui.exe compiled successfully.
+echo [OK] bin\DetectorQALab.exe (Avalonia) and bin\DetectorQALab.Tui.exe compiled successfully.
 exit /b 0

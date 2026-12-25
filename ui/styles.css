@@ -854,10 +854,22 @@ html[data-theme="light"] .theme-ico-sun { display: none; }
 }
 
 .console-card {
+  position: relative;
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+.console-snow-roof {
+  display: none;
+  position: absolute;
+  top: -9px;
+  left: 4px;
+  width: calc(100% - 8px);
+  height: 13px;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 1px 2px rgba(130, 175, 224, 0.35));
 }
 
 .console-head {
@@ -1748,8 +1760,35 @@ pre.json-view {
   display: none;
 }
 html[data-newyear="1"] .snow-canvas { display: block; }
+html[data-newyear="1"] .console-snow-roof { display: block; }
 html[data-newyear="1"] .brand-logo-img {
   filter: drop-shadow(0 0 8px rgba(147, 197, 253, 0.45));
+}
+html[data-newyear="1"] .console-card {
+  border-color: rgba(186, 230, 253, 0.30);
+}
+html[data-newyear="1"] .btn {
+  background: linear-gradient(180deg, rgba(186, 230, 253, 0.14), rgba(186, 230, 253, 0.03) 48%, transparent), var(--chip);
+  border-color: rgba(186, 230, 253, 0.28);
+  box-shadow: inset 0 1px 0 rgba(224, 242, 254, 0.24);
+}
+html[data-newyear="1"] .btn:hover:not(:disabled) {
+  border-color: rgba(186, 230, 253, 0.50);
+}
+html[data-newyear="1"] .btn-primary {
+  background: linear-gradient(180deg, rgba(224, 242, 254, 0.24), transparent 42%), var(--accent);
+  border-color: rgba(224, 242, 254, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+html[data-newyear="1"] .cam-pill,
+html[data-newyear="1"] .variant-btn,
+html[data-newyear="1"] .preset-card {
+  border-color: rgba(186, 230, 253, 0.20);
+}
+html[data-newyear="1"][data-theme="light"] .console-card,
+html[data-newyear="1"][data-theme="light"] .btn,
+html[data-newyear="1"][data-theme="light"] .cam-pill {
+  border-color: rgba(96, 165, 250, 0.38);
 }
 
 /* Custom Files & Detectors Modal */

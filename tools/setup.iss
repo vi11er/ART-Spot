@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{B4E2D9A1-6C7F-4D88-9F3B-4A7C2E1D8091}
 AppName=ART Spot
-AppVersion=2.4.0
+AppVersion=3.0.0
 AppPublisher=ART Spot
 DefaultDirName={autopf}\ART Spot
 DefaultGroupName=ART Spot
@@ -26,11 +26,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "..\bin\DetectorQALab.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
-Source: "..\bin\DetectorQALab.Tui.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
-Source: "..\bin\Microsoft.Web.WebView2.Core.dll"; DestDir: "{app}\bin"; Flags: ignoreversion
-Source: "..\bin\Microsoft.Web.WebView2.WinForms.dll"; DestDir: "{app}\bin"; Flags: ignoreversion
-Source: "..\bin\WebView2Loader.dll"; DestDir: "{app}\bin"; Flags: ignoreversion
+Source: "..\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,libvlc\win-x86\*"
 Source: "..\ui\*"; DestDir: "{app}\ui"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\media\*"; DestDir: "{app}\media"; Flags: ignoreversion recursesubdirs createallsubdirs nocompression
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion

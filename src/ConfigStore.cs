@@ -35,7 +35,20 @@ namespace DetectorQALab
             {
                 string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
                 if (string.IsNullOrEmpty(appData)) appData = _exeDir;
-                _configPath = Path.Combine(Path.Combine(appData, "DetectorQALab"), "config.json");
+                string newDir = Path.Combine(appData, "ART Spot");
+                _configPath = Path.Combine(newDir, "config.json");
+                string legacyConfig = Path.Combine(Path.Combine(appData, "DetectorQALab"), "config.json");
+                if (!File.Exists(_configPath) && File.Exists(legacyConfig))
+                {
+                    try
+                    {
+                        if (!Directory.Exists(newDir)) Directory.CreateDirectory(newDir);
+                        File.Copy(legacyConfig, _configPath, false);
+                    }
+                    catch
+                    {
+                    }
+                }
             }
             Load();
         }
@@ -95,6 +108,7 @@ namespace DetectorQALab
             if (string.IsNullOrEmpty(cfg.LprBgColor)) cfg.LprBgColor = "road";
             if (string.IsNullOrEmpty(cfg.LprCountry)) cfg.LprCountry = "ru";
             if (string.IsNullOrEmpty(cfg.LprPlateType)) cfg.LprPlateType = "all";
+            cfg.Theme = string.Equals(cfg.Theme, "light", StringComparison.OrdinalIgnoreCase) ? "light" : "dark";
             Dictionary<string, string> favs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (cfg.FavoriteVariants != null)
             {
@@ -108,11 +122,29 @@ namespace DetectorQALab
             }
             cfg.FavoriteVariants = favs;
 
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (string.IsNullOrEmpty(docs)) docs = _exeDir;
+            string defaultProofs = Path.Combine(Path.Combine(docs, "ART Spot"), "Proofs");
+            string legacyProofs = Path.Combine(Path.Combine(docs, "DetectorQALab"), "Proofs");
             if (string.IsNullOrEmpty(cfg.ProofsDir))
             {
-                string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                if (string.IsNullOrEmpty(docs)) docs = _exeDir;
-                cfg.ProofsDir = Path.Combine(Path.Combine(docs, "DetectorQALab"), "Proofs");
+                cfg.ProofsDir = defaultProofs;
+            }
+            else if (string.Equals(cfg.ProofsDir.TrimEnd('\\', '/'), legacyProofs.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
+            {
+                bool legacyEmpty = true;
+                try
+                {
+                    if (Directory.Exists(legacyProofs))
+                    {
+                        legacyEmpty = Directory.GetFileSystemEntries(legacyProofs).Length == 0;
+                    }
+                }
+                catch
+                {
+                    legacyEmpty = false;
+                }
+                if (legacyEmpty) cfg.ProofsDir = defaultProofs;
             }
         }
 
@@ -203,6 +235,26 @@ namespace DetectorQALab
                 if (lprLoopSingle.HasValue)
                 {
                     _config.LprLoopSingle = lprLoopSingle.Value;
+                }
+                SaveInternal();
+            }
+        }
+
+        public void UpdateUiPrefs(string theme, bool? newYearMode, bool? autoOpenStand)
+        {
+            lock (_lock)
+            {
+                if (!string.IsNullOrEmpty(theme))
+                {
+                    _config.Theme = string.Equals(theme.Trim(), "light", StringComparison.OrdinalIgnoreCase) ? "light" : "dark";
+                }
+                if (newYearMode.HasValue)
+                {
+                    _config.NewYearMode = newYearMode.Value;
+                }
+                if (autoOpenStand.HasValue)
+                {
+                    _config.AutoOpenStand = autoOpenStand.Value;
                 }
                 SaveInternal();
             }

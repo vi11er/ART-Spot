@@ -223,13 +223,20 @@
     light: "Светлая"
   };
 
+  let settingsDraftTheme = "dark";
+
+  function syncThemeOptButtons(theme) {
+    const t = theme === "light" ? "light" : "dark";
+    document.querySelectorAll(".theme-opt").forEach((b) => {
+      b.classList.toggle("active", b.dataset.themeSet === t);
+    });
+  }
+
   function applyTheme(theme) {
     const t = theme === "light" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", t);
     try { localStorage.setItem("dqalab_theme_v2", t); } catch (_) {}
-    document.querySelectorAll(".theme-opt").forEach((b) => {
-      b.classList.toggle("active", b.dataset.themeSet === t);
-    });
+    syncThemeOptButtons(t);
     const quickBtn = $("btnQuickTheme");
     if (quickBtn) {
       quickBtn.setAttribute("data-tip", t === "dark" ? "Светлая тема" : "Тёмная тема");
@@ -241,7 +248,10 @@
     }).catch(() => {});
   }
   document.querySelectorAll(".theme-opt").forEach((b) => {
-    b.addEventListener("click", () => applyTheme(b.dataset.themeSet));
+    b.addEventListener("click", () => {
+      settingsDraftTheme = b.dataset.themeSet === "light" ? "light" : "dark";
+      syncThemeOptButtons(settingsDraftTheme);
+    });
   });
   if ($("btnQuickTheme")) {
     $("btnQuickTheme").addEventListener("click", () => {
@@ -319,14 +329,23 @@
     }
   }
 
+  function isWinterSeason() {
+    const m = new Date().getMonth();
+    return m === 11 || m === 0;
+  }
+
   function applyNewYearMode(enabled) {
-    const on = !!enabled;
+    const allowed = isWinterSeason();
+    const on = allowed && !!enabled;
+    if ($("winterToggleRow")) $("winterToggleRow").style.display = allowed ? "" : "none";
     if (on) {
       document.documentElement.setAttribute("data-newyear", "1");
     } else {
       document.documentElement.removeAttribute("data-newyear");
     }
-    try { localStorage.setItem("dqalab_newyear", on ? "1" : "0"); } catch (_) {}
+    if (allowed) {
+      try { localStorage.setItem("dqalab_newyear", on ? "1" : "0"); } catch (_) {}
+    }
     document.querySelectorAll(".brand-logo-img").forEach((img) => {
       img.src = on ? "/logo_winter.png?v=2" : "/logo.png?v=3";
     });
@@ -335,9 +354,6 @@
   }
 
   window.addEventListener("resize", resizeSnowCanvas);
-  if ($("chkNewYearMode")) {
-    $("chkNewYearMode").addEventListener("change", () => applyNewYearMode($("chkNewYearMode").checked));
-  }
   applyNewYearMode(document.documentElement.getAttribute("data-newyear") === "1");
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -698,17 +714,13 @@
 
     const rawDefLabel = defVar ? defVar.Label : "";
     const defLabel = cleanVariantLabel(rawDefLabel);
-    const hasMultiVars = (p.Variants && p.Variants.length > 1);
-    const starHtml = (hasMultiVars && defVar && defVar.IsFavorite)
-      ? '<span class="preset-fav-star" title="Избранное видео по умолчанию">' + SVG_STAR_FILLED + '</span>'
-      : '';
     card.innerHTML =
       '<div class="preset-head">' +
         '<span class="preset-icon-badge">' + ico.svg + '</span>' +
         '<span class="pill pill-code">' + esc(p.Code) + '</span>' +
       '</div>' +
       '<div class="preset-title">' + esc(p.Title) + '</div>' +
-      '<div class="preset-foot" title="' + esc(rawDefLabel + ' · ' + countBadge) + '">' + starHtml + esc(defLabel) + ' · ' + esc(countBadge) + '</div>';
+      '<div class="preset-foot" title="' + esc(rawDefLabel + ' · ' + countBadge) + '">' + esc(defLabel) + ' · ' + esc(countBadge) + '</div>';
 
     return card;
   }
@@ -1607,8 +1619,11 @@
       $("setSubMode").value = state.config.SubscribeMode || "extended";
     }
     $("cfgPathLabel").textContent = state.configPath || "";
-    applyTheme(document.documentElement.getAttribute("data-theme") || "dark");
-    if ($("chkNewYearMode")) $("chkNewYearMode").checked = document.documentElement.getAttribute("data-newyear") === "1";
+    settingsDraftTheme = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    syncThemeOptButtons(settingsDraftTheme);
+    const allowed = isWinterSeason();
+    if ($("winterToggleRow")) $("winterToggleRow").style.display = allowed ? "" : "none";
+    if ($("chkNewYearMode")) $("chkNewYearMode").checked = allowed && document.documentElement.getAttribute("data-newyear") === "1";
     openModal("modalSettings");
   }
   $("btnSettings").onclick = openSettingsModal;
@@ -1627,16 +1642,22 @@
 
   $("btnSaveSettings").onclick = async () => {
     try {
+      const nextTheme = settingsDraftTheme === "light" ? "light" : "dark";
+      const nextNY = isWinterSeason() && !!($("chkNewYearMode") && $("chkNewYearMode").checked);
       const res = await api("/api/config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           proofsDir: $("setProofsDir").value.trim(),
           pollIntervalMs: parseInt($("setPollMs").value, 10) || 1000,
-          subscribeMode: $("setSubMode").value
+          subscribeMode: $("setSubMode").value,
+          theme: nextTheme,
+          newYearMode: nextNY
         })
       });
       state.config = res.config;
+      applyTheme(nextTheme);
+      applyNewYearMode(nextNY);
       closeModal("modalSettings");
       toast("Настройки сохранены", "ok");
     } catch (e) {

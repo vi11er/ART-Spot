@@ -51,6 +51,7 @@ namespace DetectorQALab
 
         static RaysharpClient()
         {
+#if !NET8_0_OR_GREATER
             try
             {
                 ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls | SecurityProtocolType.Ssl3;
@@ -58,6 +59,7 @@ namespace DetectorQALab
             catch
             {
             }
+#endif
             ServicePointManager.ServerCertificateValidationCallback = delegate(object sender, X509Certificate cert, X509Chain chain, SslPolicyErrors errors)
             {
                 return true;
