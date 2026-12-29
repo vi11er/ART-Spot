@@ -1,0 +1,12 @@
+schema: spec-driven
+
+context: |
+  Писать всю документацию и текст спецификаций на русском языке, сохраняя обязательные синтаксические маркеры OpenSpec (## Purpose, ## Requirements, ### Requirement:, #### Scenario:, SHALL, **WHEN**, **THEN**), необходимые для прохождения `openspec validate --specs --strict`.
+  Общий бэкенд (src/*.cs) должен компилироваться одновременно под .NET Framework 4.0 csc.exe (строгий синтаксис C# 5 для DetectorQALab.Tui.exe) и .NET 8 (src/Gui/DetectorQALab.Gui.csproj для нативного GUI на Avalonia UI 11 + LibVLCSharp).
+  Личные настройки, логи и пруфы хранятся в %APPDATA%\ART Spot\ и Документы\ART Spot\Proofs\ (или в data\ в portable-режиме) без засорения папки проекта.
+
+rules:
+  proposal:
+    - Всегда явно указывать, что входит в рамки задачи и что остаётся вне рамок.
+  tasks:
+    - Включать финальный пункт проверки сборки (tools\build.bat / tools\build_setup.bat) и дымовой проверки UI/API.

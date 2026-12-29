@@ -18,9 +18,6 @@ logs/
 *.pfx
 *.key
 
-# Internal planning specs (kept out of repository & release source archive)
-openspec/
-
 # Camera captures and exported evidence
 *.pcap
 *.pcapng

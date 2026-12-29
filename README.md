@@ -117,6 +117,7 @@ ART Spot\
 ├── src\                  ← общий C#-бэкенд + src\Gui\ (проект Avalonia UI 11)
 ├── ui\                   ← браузерный WEB UI и общие логотипы/иконки
 ├── media\                ← встроенные видео, фото и звуки (16 пресетов)
+├── openspec\             ← спецификации и архив изменений OpenSpec (SDD)
 └── tools\                ← build.bat, build_setup.bat, setup.iss
 ```
 
