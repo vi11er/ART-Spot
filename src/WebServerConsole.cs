@@ -17,7 +17,7 @@ namespace DetectorQALab
             try { Console.OutputEncoding = Encoding.UTF8; } catch { }
             try { Console.Title = "ART Spot — WEB Server"; } catch { }
 
-            string url = string.IsNullOrEmpty(baseUrl) ? "http://127.0.0.1:18760/" : (baseUrl.EndsWith("/") ? baseUrl : (baseUrl + "/"));
+            string url = string.IsNullOrEmpty(baseUrl) ? ("http://127.0.0.1:" + LocalServer.DefaultPort + "/") : (baseUrl.EndsWith("/") ? baseUrl : (baseUrl + "/"));
             int port = server != null ? server.Port : ExtractPort(url);
 
             bool lanActive = server != null ? server.LanActive : false;
@@ -176,8 +176,9 @@ namespace DetectorQALab
                             }
                             else if (key.Key == ConsoleKey.S)
                             {
-                                OpenUrl(url + "stand");
-                                PrintHint("Открыт стенд: " + url + "stand");
+                                string standMsg;
+                                TuiShell.OpenStandWindow(exeDir, url, port, out standMsg);
+                                PrintHint(standMsg);
                             }
                             else if (key.Key == ConsoleKey.T)
                             {
@@ -215,38 +216,96 @@ namespace DetectorQALab
 
         private static void PrintBanner(string url, bool ownsServer, bool lanActive, bool lanRequested, string lanWarning, List<string> lanUrls, string configPath, string logPath)
         {
+            bool vt = TuiShell.EnableVtIfSupported();
+            int w = 78;
             lock (_consoleLock)
             {
-                WriteLineColored("==================================================================", ConsoleColor.DarkCyan);
-                WriteLineColored("  ART Spot · Режим WEB-сервера (HTTP + SSE)", ConsoleColor.Cyan);
-                WriteLineColored("==================================================================", ConsoleColor.DarkCyan);
-                Console.WriteLine("  Статус            : " + (ownsServer ? "Собственный HTTP/SSE сервер запущен" : "Подключено к уже работающему серверу"));
-                Console.WriteLine("  WEB UI (локально) : " + url);
-                Console.WriteLine("  Стенд прогона     : " + url + "stand");
-                if (lanActive)
+                if (vt)
                 {
-                    if (lanUrls.Count > 0)
+                    const string rst = "\x1b[0m";
+                    const string bold = "\x1b[1m";
+                    const string bg = "\x1b[48;2;33;33;39m";
+                    const string line = "\x1b[38;2;57;57;63m";
+                    const string fg = "\x1b[38;2;226;226;232m";
+                    const string dim = "\x1b[38;2;168;168;181m";
+                    const string muted = "\x1b[38;2;120;120;137m";
+                    const string acc = "\x1b[38;2;187;171;224m";
+                    const string accBg = "\x1b[48;2;150;134;196m";
+                    const string onAcc = "\x1b[38;2;23;21;30m";
+                    const string ok = "\x1b[38;2;92;214;165m";
+                    const string warn = "\x1b[38;2;240;190;89m";
+                    const string info = "\x1b[38;2;147;176;223m";
+                    const string chipBg = "\x1b[48;2;43;43;51m";
+
+                    Console.WriteLine(line + bg + "╭" + new string('─', w - 2) + "╮" + rst);
+                    Action<string> row = delegate(string txt)
                     {
-                        foreach (string lu in lanUrls)
+                        Console.WriteLine(line + bg + "│" + TuiShell.PadAnsiLine(bg + txt, w - 2, bg) + line + bg + "│" + rst);
+                    };
+
+                    row(" " + accBg + onAcc + bold + " ART Spot " + rst + bg + "  " + acc + bold + "WEB Server (HTTP + SSE)" + rst + bg);
+                    row(line + new string('─', w - 2));
+                    row(" " + muted + "Статус      : " + fg + (ownsServer ? "Локальный HTTP/SSE сервер запущен" : "Подключено к работающему серверу"));
+                    row(" " + muted + "WEB UI      : " + info + url);
+                    row(" " + muted + "Стенд       : " + info + url + "stand");
+                    if (lanActive)
+                    {
+                        if (lanUrls.Count > 0)
                         {
-                            WriteLineColored("  WEB UI (LAN)      : " + lu + "  (стенд: " + lu + "stand)", ConsoleColor.Green);
+                            foreach (string lu in lanUrls)
+                            {
+                                row(" " + muted + "LAN UI      : " + ok + lu);
+                            }
+                        }
+                        else
+                        {
+                            row(" " + muted + "LAN         : " + ok + "активен");
                         }
                     }
-                    else
+                    else if (lanRequested && !string.IsNullOrEmpty(lanWarning))
                     {
-                        WriteLineColored("  LAN-доступ        : активен (http://+:port/)", ConsoleColor.Green);
+                        row(" " + muted + "LAN         : " + warn + lanWarning);
                     }
+                    row(" " + muted + "Конфиг      : " + dim + configPath);
+                    row(" " + muted + "Логи        : " + dim + logPath);
+                    row(line + new string('─', w - 2));
+                    row(" " + chipBg + acc + " O " + bg + dim + " Браузер  " + chipBg + acc + " S " + bg + dim + " Стенд  " + chipBg + acc + " T " + bg + dim + " TUI  " + chipBg + acc + " G " + bg + dim + " GUI  " + chipBg + acc + " Q " + bg + dim + " Выход");
+                    Console.WriteLine(line + bg + "╰" + new string('─', w - 2) + "╯" + rst);
+                    Console.WriteLine();
                 }
-                else if (lanRequested && !string.IsNullOrEmpty(lanWarning))
+                else
                 {
-                    WriteLineColored("  [!] LAN           : " + lanWarning, ConsoleColor.Yellow);
+                    Console.WriteLine("╭" + new string('─', w - 2) + "╮");
+                    Console.WriteLine("│  ART Spot · Режим WEB-сервера (HTTP + SSE)" + new string(' ', Math.Max(0, w - 45)) + "│");
+                    Console.WriteLine("├" + new string('─', w - 2) + "┤");
+                    Console.WriteLine("│  Статус     : " + (ownsServer ? "Собственный HTTP/SSE сервер запущен" : "Подключено к уже работающему серверу"));
+                    Console.WriteLine("│  WEB UI     : " + url);
+                    Console.WriteLine("│  Стенд      : " + url + "stand");
+                    if (lanActive)
+                    {
+                        if (lanUrls.Count > 0)
+                        {
+                            foreach (string lu in lanUrls)
+                            {
+                                Console.WriteLine("│  LAN UI     : " + lu + "  (стенд: " + lu + "stand)");
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("│  LAN-доступ : активен");
+                        }
+                    }
+                    else if (lanRequested && !string.IsNullOrEmpty(lanWarning))
+                    {
+                        Console.WriteLine("│  [!] LAN    : " + lanWarning);
+                    }
+                    Console.WriteLine("│  Конфиг     : " + configPath);
+                    Console.WriteLine("│  Логи       : " + logPath);
+                    Console.WriteLine("├" + new string('─', w - 2) + "┤");
+                    Console.WriteLine("│  [O] Браузер   [S] Окно стенда   [T] TUI   [G] GUI   [Q / Ctrl+C] Выход");
+                    Console.WriteLine("╰" + new string('─', w - 2) + "╯");
+                    Console.WriteLine();
                 }
-                Console.WriteLine("  Конфигурация      : " + configPath);
-                Console.WriteLine("  Журнал логов      : " + logPath);
-                Console.WriteLine("------------------------------------------------------------------");
-                WriteLineColored("  [O] Браузер   [S] Стенд   [T] Запустить TUI   [G] Запустить GUI   [Q / Ctrl+C] Выход", ConsoleColor.White);
-                WriteLineColored("==================================================================", ConsoleColor.DarkCyan);
-                Console.WriteLine();
             }
         }
 
@@ -311,7 +370,7 @@ namespace DetectorQALab
             }
             try
             {
-                string args = "--tui" + (port > 0 && port != 18760 ? (" --port " + port) : "");
+                string args = "--tui" + (port > 0 && port != LocalServer.DefaultPort ? (" --port " + port) : "");
                 ProcessStartInfo psi = new ProcessStartInfo(tuiExe, args);
                 psi.UseShellExecute = true;
                 psi.WorkingDirectory = exeDir;
@@ -334,7 +393,7 @@ namespace DetectorQALab
             }
             try
             {
-                string args = (port > 0 && port != 18760) ? ("--port " + port) : "";
+                string args = (port > 0 && port != LocalServer.DefaultPort) ? ("--port " + port) : "";
                 ProcessStartInfo psi = new ProcessStartInfo(guiExe, args);
                 psi.UseShellExecute = true;
                 psi.WorkingDirectory = exeDir;
@@ -356,7 +415,7 @@ namespace DetectorQALab
             }
             catch
             {
-                return 18760;
+                return LocalServer.DefaultPort;
             }
         }
 

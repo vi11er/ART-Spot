@@ -16,6 +16,9 @@ namespace DetectorQALab
 {
     public class LocalServer : IDisposable
     {
+        public const int DefaultPort = 8888;
+        public const int MaxDefaultPort = 8927;
+
         private readonly string _uiDir;
         private readonly string _bundledMediaDir;
         private readonly ConfigStore _configStore;
@@ -245,7 +248,7 @@ namespace DetectorQALab
                     if (preferredPort > 0) candidates.Add(preferredPort);
                     else
                     {
-                        for (int p = 18760; p <= 18799; p++) candidates.Add(p);
+                        for (int p = DefaultPort; p <= MaxDefaultPort; p++) candidates.Add(p);
                     }
 
                     string lastLanErr = "";
@@ -376,7 +379,7 @@ namespace DetectorQALab
             }
             if (chosenPort == 0)
             {
-                for (int p = 18760; p <= 18799; p++)
+                for (int p = DefaultPort; p <= MaxDefaultPort; p++)
                 {
                     if (TryBind("127.0.0.1", p, out directErr))
                     {
@@ -387,7 +390,7 @@ namespace DetectorQALab
             }
             if (chosenPort == 0)
             {
-                throw new Exception("Не удалось занять локальный порт (18760..18799). Попробуйте указать --port <номер>.");
+                throw new Exception("Не удалось занять локальный порт (" + DefaultPort + ".." + MaxDefaultPort + "). Попробуйте указать --port <номер>.");
             }
 
             Port = chosenPort;

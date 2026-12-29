@@ -41,6 +41,7 @@ namespace DetectorQALab.Gui.Views
         private TrayIcon? _trayIcon;
         private bool _isDark = true;
         private bool _newYearMode = false;
+        private bool _camPassVisible = false;
         private bool _suppressPrefsEvents = false;
         private string _activeTab = "stand";
         private bool _isShuttingDown = false;
@@ -127,10 +128,12 @@ namespace DetectorQALab.Gui.Views
             BtnSettings.Content = Icons.MakeRes("settings", 18, "DimBrush", false, 1.75);
             BtnSaveCam.Content = Icons.MakeRes("save", 15, "FgBrush", false, 1.85);
             BtnDelCam.Content = Icons.MakeRes("trash", 15, "FgBrush", false, 1.85);
+            SetCamPassVisible(false);
 
             IcoStandAuto.Content = Icons.MakeRes("play", 12, "FgBrush", true);
             BtnStandPrev.Content = Icons.MakeRes("prev", 16, "FgBrush", false, 1.85);
-            BtnStandPausePlay.Content = Icons.Make("pause", 17, Brushes.White, true);
+            BtnStandPausePlay.Content = Icons.Make("pause", 17, PauseIconBrush, true);
+            _lastPauseIconState = false;
             BtnStandStop.Content = Icons.MakeRes("stop", 14, "FgBrush", true);
             BtnStandNext.Content = Icons.MakeRes("next", 16, "FgBrush", false, 1.85);
             PreviewPlaceholderIcon.Content = Icons.MakeRes("camera", 24, "DimBrush", false, 1.75);
@@ -196,9 +199,11 @@ namespace DetectorQALab.Gui.Views
 
             BtnCamPopover.Click += (_, __) => ToggleCamPopover(!CamPopoverPanel.IsVisible);
             CamPopoverBackdrop.PointerPressed += (_, __) => ToggleCamPopover(false);
+            BtnToggleCamPass.Click += (_, __) => SetCamPassVisible(!_camPassVisible);
 
             CamProfileSelect.SelectionChanged += (_, __) =>
             {
+                SetCamPassVisible(false);
                 string id = (CamProfileSelect.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
                 CameraProfile? cam = _config.Cameras?.FirstOrDefault(c => c.Id == id);
                 if (cam != null) FillCameraInputs(cam);
@@ -227,41 +232,13 @@ namespace DetectorQALab.Gui.Views
 
         private void InitTrayIcon()
         {
-            try
-            {
-                using Stream icoStream = AssetLoader.Open(new Uri("avares://DetectorQALab/Assets/app.ico"));
-                NativeMenu menu = new NativeMenu();
-                NativeMenuItem miShow = new NativeMenuItem("Показать ART Spot");
-                miShow.Click += (_, __) => RestoreMainWindow();
-                NativeMenuItem miStand = new NativeMenuItem("Открыть окно стенда");
-                miStand.Click += (_, __) => { RestoreMainWindow(); OpenOrFocusStandWindow(); };
-                NativeMenuItem miWeb = new NativeMenuItem("Открыть WEB UI в браузере");
-                miWeb.Click += (_, __) => Program.LaunchExternalBrowser(_rt.BaseUrl);
-                NativeMenuItem miTui = new NativeMenuItem("Запустить TUI (консоль)");
-                miTui.Click += (_, __) => LaunchTuiConsole();
-                NativeMenuItem miExit = new NativeMenuItem("Выход");
-                miExit.Click += (_, __) => Close();
-
-                menu.Items.Add(miShow);
-                menu.Items.Add(miStand);
-                menu.Items.Add(miWeb);
-                menu.Items.Add(miTui);
-                menu.Items.Add(new NativeMenuItemSeparator());
-                menu.Items.Add(miExit);
-
-                _trayIcon = new TrayIcon
-                {
-                    Icon = new WindowIcon(icoStream),
-                    ToolTipText = "ART Spot",
-                    Menu = menu,
-                    IsVisible = true
-                };
-                _trayIcon.Clicked += (_, __) => RestoreMainWindow();
-            }
-            catch (Exception ex)
-            {
-                DetectorQALab.AppLogger.Warn("TrayIcon", "Не удалось создать иконку трея: " + ex.Message);
-            }
+            _trayIcon = TrayHelper.CreateGuiTrayIcon(
+                RestoreMainWindow,
+                () => { RestoreMainWindow(); OpenOrFocusStandWindow(); },
+                () => Program.LaunchExternalBrowser(_rt.BaseUrl),
+                LaunchTuiConsole,
+                Close
+            );
         }
 
         private void RestoreMainWindow()
@@ -273,21 +250,9 @@ namespace DetectorQALab.Gui.Views
 
         private void LaunchTuiConsole()
         {
-            string tuiExe = Path.Combine(_rt.ExeDir, "DetectorQALab.Tui.exe");
-            if (!File.Exists(tuiExe))
+            if (!TrayHelper.LaunchTui(_rt))
             {
                 Toast("Не найден DetectorQALab.Tui.exe рядом с программой", "err");
-                return;
-            }
-            string args = "--tui" + (_rt.Port > 0 && _rt.Port != 18760 ? (" --port " + _rt.Port) : "");
-            try
-            {
-                Process.Start(new ProcessStartInfo(tuiExe, args) { UseShellExecute = true, WorkingDirectory = _rt.ExeDir });
-                DetectorQALab.AppLogger.Info("Gui", "Запущен TUI-клиент (" + args + ")");
-            }
-            catch (Exception ex)
-            {
-                Toast("Ошибка запуска TUI: " + ex.Message, "err");
             }
         }
 
@@ -370,10 +335,19 @@ namespace DetectorQALab.Gui.Views
             }
         }
 
+        private void SetCamPassVisible(bool visible)
+        {
+            _camPassVisible = visible;
+            CamPassInput.RevealPassword = visible;
+            BtnToggleCamPass.Content = Icons.MakeRes(visible ? "eye_off" : "eye", 14, visible ? "AccentBrush" : "DimBrush", false, 1.85);
+            ToolTip.SetTip(BtnToggleCamPass, visible ? "Скрыть пароль" : "Показать пароль");
+        }
+
         private void ToggleCamPopover(bool open)
         {
             CamPopoverPanel.IsVisible = open;
             CamPopoverBackdrop.IsVisible = open;
+            if (!open) SetCamPassVisible(false);
         }
 
         private void OnMainKeyDown(object? sender, KeyEventArgs e)
@@ -858,7 +832,7 @@ namespace DetectorQALab.Gui.Views
             _standWindow = null;
             try { PreviewVideo.Dispose(); } catch { }
             try { DisposePreviewBitmap(); } catch { }
-            try { if (_trayIcon != null) { _trayIcon.IsVisible = false; _trayIcon.Dispose(); _trayIcon = null; } } catch { }
+            try { TrayHelper.SafeDispose(ref _trayIcon); } catch { }
             try { _api.Dispose(); } catch { }
         }
 

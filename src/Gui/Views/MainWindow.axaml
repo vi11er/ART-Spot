@@ -555,7 +555,7 @@
     <Border x:Name="CamPopoverBackdrop" Background="Transparent" IsVisible="False" />
     <Border x:Name="CamPopoverPanel" IsVisible="False"
             HorizontalAlignment="Right" VerticalAlignment="Top"
-            Margin="0,100,152,0" Width="388"
+            Margin="0,100,152,0" Width="408"
             Background="{DynamicResource PanelBrush}"
             BorderBrush="{DynamicResource BorderStrongBrush}"
             BorderThickness="1" CornerRadius="14" Padding="16">
@@ -574,7 +574,7 @@
           <Button x:Name="BtnDelCam" Grid.Column="2" Classes="icon-btn sq-34 danger-hover" ToolTip.Tip="Удалить профиль" />
         </Grid>
 
-        <Grid ColumnDefinitions="88,*,72">
+        <Grid ColumnDefinitions="108,*,70">
           <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,8,0">
             <TextBlock Text="Протокол" FontSize="12" FontWeight="SemiBold" Classes="dim" />
             <ComboBox x:Name="CamProtoSelect" Classes="select" HorizontalAlignment="Stretch" SelectedIndex="0">
@@ -599,7 +599,12 @@
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="5">
             <TextBlock Text="Пароль" FontSize="12" FontWeight="SemiBold" Classes="dim" />
-            <TextBox x:Name="CamPassInput" Classes="input" PasswordChar="•" Watermark="Пароль" />
+            <Grid>
+              <TextBox x:Name="CamPassInput" Classes="input" Height="34" Padding="10,6,34,6" PasswordChar="•" Watermark="Пароль" />
+              <Button x:Name="BtnToggleCamPass" Classes="icon-btn" Width="28" Height="28" CornerRadius="7"
+                      HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0"
+                      ToolTip.Tip="Показать пароль" />
+            </Grid>
           </StackPanel>
         </Grid>
 

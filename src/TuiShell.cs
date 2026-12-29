@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
@@ -13,18 +14,98 @@ namespace DetectorQALab
     {
         private static readonly string[] LogLevels = new string[] { "ALL", "INFO", "WARN", "ERROR" };
 
+        private const int STD_OUTPUT_HANDLE = -11;
+        private const uint ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004;
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GetStdHandle(int nStdHandle);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+
+        private static bool _vtEnabled = false;
+        private static bool _vtChecked = false;
+
+        // ART Spot graphite-lavender TrueColor ANSI palette
+        private const string RST = "\x1b[0m";
+        private const string BOLD = "\x1b[1m";
+
+        private const string BG_APP = "\x1b[48;2;25;25;30m";      // #19191E
+        private const string BG_PANEL = "\x1b[48;2;33;33;39m";    // #212127
+        private const string BG_CHIP = "\x1b[48;2;43;43;51m";     // #2B2B33
+        private const string BG_BED = "\x1b[48;2;45;41;57m";      // #2D2939
+        private const string BG_ACCENT = "\x1b[48;2;150;134;196m";// #9686C4
+        private const string BG_ERR = "\x1b[48;2;54;31;36m";      // #361F24
+        private const string BG_OK = "\x1b[48;2;28;47;41m";       // #1C2F29
+
+        private const string FG_LINE = "\x1b[38;2;57;57;63m";     // #39393F
+        private const string FG_MAIN = "\x1b[38;2;226;226;232m";  // #E2E2E8
+        private const string FG_DIM = "\x1b[38;2;168;168;181m";   // #A8A8B5
+        private const string FG_MUTED = "\x1b[38;2;120;120;137m"; // #787889
+        private const string FG_TAB_DIM = "\x1b[38;2;142;142;158m";// #8E8E9E
+        private const string FG_ACCENT = "\x1b[38;2;187;171;224m";// #BBABE0
+        private const string FG_ON_ACC = "\x1b[38;2;23;21;30m";   // #17151E
+        private const string FG_OK = "\x1b[38;2;92;214;165m";     // #5CD6A5
+        private const string FG_WARN = "\x1b[38;2;240;190;89m";   // #F0BE59
+        private const string FG_ERR = "\x1b[38;2;239;138;147m";   // #EF8A93
+        private const string FG_INFO = "\x1b[38;2;147;176;223m";  // #93B0DF
+
+        internal static bool EnableVtIfSupported()
+        {
+            if (_vtChecked) return _vtEnabled;
+            _vtChecked = true;
+            try
+            {
+                if (Console.IsOutputRedirected)
+                {
+                    _vtEnabled = false;
+                    return false;
+                }
+                IntPtr handle = GetStdHandle(STD_OUTPUT_HANDLE);
+                if (handle == IntPtr.Zero || handle == new IntPtr(-1))
+                {
+                    _vtEnabled = false;
+                    return false;
+                }
+                uint mode;
+                if (!GetConsoleMode(handle, out mode))
+                {
+                    _vtEnabled = false;
+                    return false;
+                }
+                if ((mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0)
+                {
+                    _vtEnabled = true;
+                    return true;
+                }
+                _vtEnabled = SetConsoleMode(handle, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+            }
+            catch
+            {
+                _vtEnabled = false;
+            }
+            return _vtEnabled;
+        }
+
         private class TuiState
         {
-            public string BaseUrl = "http://127.0.0.1:18760/";
+            public string BaseUrl = "http://127.0.0.1:" + LocalServer.DefaultPort + "/";
             public bool OwnsServer = false;
+            public string ExeDir = "";
+            public int Port = LocalServer.DefaultPort;
             public int ActiveTab = 0; // 0: Camera/Server, 1: Stand, 2: Events, 3: Logs
             public int SelectedIndex = 0;
             public int ScrollOffset = 0;
             public int LogLevelIdx = 0;
-            public string StatusMessage = "Готово. Навигация: 1-4 / Tab, стрелки, R обновить, Q выход.";
+            public string StatusMessage = "Готово. Навигация: 1-4 / Tab, стрелки, R обновить, S стенд, Q выход.";
             public bool StatusIsError = false;
             public string LastApiError = "";
             public DateTime LastRefresh = DateTime.MinValue;
+            public int LastWidth = 0;
+            public int LastHeight = 0;
 
             public Dictionary<string, object> ServerInfo;
             public Dictionary<string, object> CameraStatus;
@@ -123,13 +204,22 @@ namespace DetectorQALab
 
         public static void Run(string baseUrl, bool ownsServer)
         {
+            Run(baseUrl, ownsServer, AppDomain.CurrentDomain.BaseDirectory);
+        }
+
+        public static void Run(string baseUrl, bool ownsServer, string exeDir)
+        {
             try { Console.OutputEncoding = Encoding.UTF8; } catch { }
             try { Console.InputEncoding = Encoding.UTF8; } catch { }
             try { Console.Title = "ART Spot — TUI"; } catch { }
 
+            bool useVt = EnableVtIfSupported();
+
             TuiState st = new TuiState();
             st.BaseUrl = NormalizeBaseUrl(baseUrl);
             st.OwnsServer = ownsServer;
+            st.ExeDir = string.IsNullOrEmpty(exeDir) ? AppDomain.CurrentDomain.BaseDirectory : exeDir;
+            st.Port = ExtractPort(st.BaseUrl);
 
             bool origCursorVisible = true;
             bool canToggleCursor = false;
@@ -144,8 +234,27 @@ namespace DetectorQALab
                 canToggleCursor = false;
             }
 
+            if (useVt)
+            {
+                try
+                {
+                    int cw = Console.WindowWidth;
+                    int ch = Console.WindowHeight;
+                    if (cw >= 48 && ch >= 16)
+                    {
+                        Console.SetBufferSize(cw, ch);
+                    }
+                }
+                catch { }
+            }
+
             try
             {
+                if (useVt)
+                {
+                    try { Console.Write("\x1b[?25l" + BG_APP + "\x1b[2J\x1b[H"); } catch { }
+                }
+
                 RefreshData(st);
                 Render(st);
 
@@ -168,14 +277,12 @@ namespace DetectorQALab
                     }
                     catch (InvalidOperationException)
                     {
-                        // Redirected stdin: print snapshot and exit cleanly
                         PrintStatusSnapshot(st.BaseUrl, st.OwnsServer);
                         break;
                     }
 
                     if (hasKey)
                     {
-                        bool needRender = true;
                         if (key.Key == ConsoleKey.Q || key.Key == ConsoleKey.Escape)
                         {
                             running = false;
@@ -198,8 +305,9 @@ namespace DetectorQALab
                         }
                         else if (key.Key == ConsoleKey.S)
                         {
-                            OpenUrl(st.BaseUrl + "stand");
-                            SetStatus(st, "Открыт стенд: " + st.BaseUrl + "stand", false);
+                            string standMsg;
+                            OpenStandWindow(st.ExeDir, st.BaseUrl, st.Port, out standMsg);
+                            SetStatus(st, standMsg, false);
                         }
                         else if (key.Key == ConsoleKey.UpArrow)
                         {
@@ -222,16 +330,16 @@ namespace DetectorQALab
                             HandleTabKey(st, key);
                         }
 
-                        if (needRender)
-                        {
-                            Render(st);
-                        }
+                        Render(st);
                     }
                     else
                     {
-                        if ((DateTime.UtcNow - st.LastRefresh).TotalMilliseconds >= 2000)
+                        int cw = GetConsoleWidth();
+                        int ch = GetConsoleHeight();
+                        bool resized = cw != st.LastWidth || ch != st.LastHeight;
+                        if (resized || (DateTime.UtcNow - st.LastRefresh).TotalMilliseconds >= 2000)
                         {
-                            RefreshData(st);
+                            if (!resized) RefreshData(st);
                             Render(st);
                         }
                         Thread.Sleep(75);
@@ -240,6 +348,10 @@ namespace DetectorQALab
             }
             finally
             {
+                if (useVt)
+                {
+                    try { Console.Write(RST + "\x1b[?25h"); } catch { }
+                }
                 try { Console.ResetColor(); } catch { }
                 if (canToggleCursor)
                 {
@@ -360,7 +472,20 @@ namespace DetectorQALab
                 string pid = JsonUtil.GetString(p, "Id", "");
                 string vid = "";
                 List<Dictionary<string, object>> vars = ExtractDictList(p, "Variants");
-                if (vars.Count > 0) vid = JsonUtil.GetString(vars[0], "Id", "");
+                if (vars.Count > 0)
+                {
+                    Dictionary<string, object> chosenVar = null;
+                    for (int vi = 0; vi < vars.Count; vi++)
+                    {
+                        if (JsonUtil.GetBool(vars[vi], "IsFavorite", false))
+                        {
+                            chosenVar = vars[vi];
+                            break;
+                        }
+                    }
+                    if (chosenVar == null) chosenVar = vars[0];
+                    vid = JsonUtil.GetString(chosenVar, "Id", "");
+                }
 
                 Dictionary<string, object> payload = new Dictionary<string, object>();
                 payload["action"] = "launch_preset";
@@ -578,7 +703,7 @@ namespace DetectorQALab
                 lines.Add("Канал   : " + JsonUtil.GetString(res, "Channel", "CH1"));
                 lines.Add("");
                 lines.Add(string.Format("{0,-12} {1,-18} {2,-10} {3,-6} {4}", "KEY", "ДЕТЕКТОР", "ПОДДЕРЖКА", "СТАТУС", "ПРАВИЛА"));
-                lines.Add(new string('-', 72));
+                lines.Add(new string('─', 72));
                 List<Dictionary<string, object>> dets = ExtractDictList(res, "Detectors");
                 foreach (Dictionary<string, object> d in dets)
                 {
@@ -649,22 +774,48 @@ namespace DetectorQALab
         private static void ShowOverlay(string title, List<string> lines)
         {
             int scroll = 0;
+            bool vt = EnableVtIfSupported();
             while (true)
             {
                 int w = GetConsoleWidth();
                 int h = GetConsoleHeight();
-                int bodyH = Math.Max(4, h - 4);
+                if (w < 40) w = 40;
+                if (h < 12) h = 12;
+                int inner = w - 2;
+                int bodyH = Math.Max(4, h - 5);
                 if (scroll > Math.Max(0, lines.Count - bodyH)) scroll = Math.Max(0, lines.Count - bodyH);
 
-                try { Console.Clear(); } catch { }
-                WriteRow(0, PadClip("  " + title, w), ConsoleColor.White, ConsoleColor.DarkBlue);
-                for (int r = 0; r < bodyH; r++)
+                if (vt)
                 {
-                    int idx = scroll + r;
-                    string txt = idx < lines.Count ? lines[idx] : "";
-                    WriteRow(1 + r, PadClip(" " + txt, w), ConsoleColor.Gray, ConsoleColor.Black);
+                    StringBuilder sb = new StringBuilder(w * h * 2);
+                    sb.Append("\x1b[H");
+                    sb.Append(BG_APP);
+                    sb.Append(FG_LINE).Append(BG_PANEL).Append('╭').Append(new string('─', inner)).Append('╮').Append(RST).Append('\n');
+                    AppendBoxRow(sb, " " + FG_ACCENT + BOLD + Clip(title, Math.Max(4, inner - 16)) + RST + BG_PANEL + FG_MUTED + "   (" + (scroll + 1) + "/" + Math.Max(1, lines.Count) + ")", w, BG_PANEL);
+                    sb.Append(FG_LINE).Append(BG_PANEL).Append('├').Append(new string('─', inner)).Append('┤').Append(RST).Append('\n');
+                    for (int r = 0; r < bodyH; r++)
+                    {
+                        int idx = scroll + r;
+                        string txt = idx < lines.Count ? lines[idx] : "";
+                        AppendBoxRow(sb, " " + FG_MAIN + ClipPlain(txt, Math.Max(1, inner - 2)), w, BG_PANEL);
+                    }
+                    sb.Append(FG_LINE).Append(BG_PANEL).Append('╰').Append(new string('─', inner)).Append('╯').Append(RST).Append('\n');
+                    string foot = " " + Badge("↑↓/PgUp/PgDn", "Скролл") + "  " + Badge("Enter/Esc/Q", "Закрыть");
+                    sb.Append(PadAnsiLine(BG_APP + foot, w - 1, BG_APP)).Append(RST);
+                    try { Console.Write(sb.ToString()); } catch { }
                 }
-                WriteRow(1 + bodyH, PadClip(" [↑↓/PgUp/PgDn] Прокрутка  [Enter/Esc/Q] Закрыть (" + (scroll + 1) + "/" + Math.Max(1, lines.Count) + ")", Math.Max(1, w - 1)), ConsoleColor.Black, ConsoleColor.Gray);
+                else
+                {
+                    try { Console.Clear(); } catch { }
+                    WritePlainRow(0, PadClip("  " + title, w), ConsoleColor.White, ConsoleColor.DarkMagenta);
+                    for (int r = 0; r < bodyH; r++)
+                    {
+                        int idx = scroll + r;
+                        string txt = idx < lines.Count ? lines[idx] : "";
+                        WritePlainRow(1 + r, PadClip(" " + txt, w), ConsoleColor.Gray, ConsoleColor.Black);
+                    }
+                    WritePlainRow(1 + bodyH, PadClip(" [↑↓/PgUp/PgDn] Скролл  [Enter/Esc/Q] Закрыть (" + (scroll + 1) + "/" + Math.Max(1, lines.Count) + ")", Math.Max(1, w - 1)), ConsoleColor.Black, ConsoleColor.Gray);
+                }
 
                 ConsoleKeyInfo k = Console.ReadKey(true);
                 if (k.Key == ConsoleKey.Escape || k.Key == ConsoleKey.Enter || k.Key == ConsoleKey.Q) break;
@@ -679,13 +830,22 @@ namespace DetectorQALab
         {
             int w = GetConsoleWidth();
             int h = GetConsoleHeight();
+            bool vt = EnableVtIfSupported();
             try
             {
                 Console.SetCursorPosition(0, Math.Max(0, h - 1));
-                Console.BackgroundColor = ConsoleColor.DarkBlue;
-                Console.ForegroundColor = ConsoleColor.White;
-                Console.Write(PadClip(prompt, w));
-                Console.SetCursorPosition(Math.Min(prompt.Length, Math.Max(0, w - 1)), Math.Max(0, h - 1));
+                if (vt)
+                {
+                    Console.Write(PadAnsiLine(BG_BED + FG_ACCENT + " ▌ " + FG_MAIN + prompt, Math.Max(1, w - 1), BG_BED));
+                    Console.SetCursorPosition(Math.Min(prompt.Length + 3, Math.Max(0, w - 1)), Math.Max(0, h - 1));
+                }
+                else
+                {
+                    Console.BackgroundColor = ConsoleColor.DarkMagenta;
+                    Console.ForegroundColor = ConsoleColor.White;
+                    Console.Write(PadClip(prompt, Math.Max(1, w - 1)));
+                    Console.SetCursorPosition(Math.Min(prompt.Length, Math.Max(0, w - 1)), Math.Max(0, h - 1));
+                }
                 Console.CursorVisible = true;
             }
             catch
@@ -711,13 +871,19 @@ namespace DetectorQALab
                     else if (!char.IsControl(k.KeyChar))
                     {
                         sb.Append(k.KeyChar);
-                        Console.Write(maskPassword ? '*' : k.KeyChar);
+                        Console.Write(maskPassword ? '•' : k.KeyChar);
                     }
                 }
             }
             finally
             {
-                try { Console.CursorVisible = false; Console.ResetColor(); } catch { }
+                try
+                {
+                    Console.CursorVisible = false;
+                    if (vt) Console.Write(RST);
+                    else Console.ResetColor();
+                }
+                catch { }
             }
             return sb.ToString();
         }
@@ -780,150 +946,220 @@ namespace DetectorQALab
         {
             int w = GetConsoleWidth();
             int h = GetConsoleHeight();
-            if (w < 40) w = 40;
-            if (h < 14) h = 14;
+            if (w < 48) w = 48;
+            if (h < 16) h = 16;
 
-            // Header (rows 0..1)
+            bool resized = (st.LastWidth != 0 && (st.LastWidth != w || st.LastHeight != h));
+            st.LastWidth = w;
+            st.LastHeight = h;
+
+            if (!EnableVtIfSupported())
+            {
+                RenderPlainFallback(st, w, h);
+                return;
+            }
+
+            int inner = w - 2;
+            // Fixed chrome rows:
+            //   0: ╭───╮  (header top)
+            //   1: │ header │
+            //   2: ╰───╯  (header bottom)
+            //   3: tab bar
+            //   4: ╭───╮  (body top)
+            //   5 .. h-4: body rows  => count = h - 8
+            //   h-3: ╰───╯ (body bottom)
+            //   h-2: hotkey badges
+            //   h-1: status line
+            int bodyRows = Math.Max(4, h - 8);
+
             bool lanActive = st.ServerInfo != null && JsonUtil.GetBool(st.ServerInfo, "lanActive", false);
-            string ownerTag = st.OwnsServer ? "локальный сервер" : "внешний сервер";
-            string lanTag = lanActive ? " [LAN]" : "";
-            string topLine = " ART Spot · TUI  |  " + st.BaseUrl + " (" + ownerTag + ")" + lanTag;
-            WriteRow(0, PadClip(topLine, w), ConsoleColor.White, ConsoleColor.DarkMagenta);
-
             bool connected = st.CameraStatus != null && JsonUtil.GetBool(st.CameraStatus, "Connected", false);
-            string camDesc = connected
-                ? ("ONLINE " + JsonUtil.GetString(st.CameraStatus, "DeviceModel", "") + " (" + JsonUtil.GetString(st.CameraStatus, "CameraIp", "") + ")")
-                : "OFFLINE";
-            string standMode = st.StandState != null ? JsonUtil.GetString(st.StandState, "Mode", "idle").ToUpperInvariant() : "IDLE";
+            string camModel = connected ? JsonUtil.GetString(st.CameraStatus, "DeviceModel", "") : "";
+            string camIp = connected ? JsonUtil.GetString(st.CameraStatus, "CameraIp", "") : "";
+            string camBadge = connected
+                ? (FG_OK + "● ONLINE" + (string.IsNullOrEmpty(camModel) ? "" : (" " + ClipPlain(camModel, 18))) + (string.IsNullOrEmpty(camIp) ? "" : (" (" + camIp + ")")))
+                : (FG_MUTED + "○ OFFLINE");
+
+            string standMode = st.StandState != null ? JsonUtil.GetString(st.StandState, "Mode", "idle").ToLowerInvariant() : "idle";
             bool standPaused = st.StandState != null && JsonUtil.GetBool(st.StandState, "Paused", false);
-            if (standPaused) standMode += "/PAUSED";
-            string standTitle = st.StandState != null ? JsonUtil.GetString(st.StandState, "ActivePresetTitle", "-") : "-";
+            string standChip;
+            if (standPaused) standChip = FG_WARN + "⏸ PAUSE";
+            else if (standMode == "show") standChip = FG_OK + "▶ SHOW";
+            else if (standMode == "black") standChip = FG_WARN + "◫ PAUSE";
+            else standChip = FG_MUTED + "■ IDLE";
+
             int evCount = st.CameraStatus != null ? JsonUtil.GetInt(st.CameraStatus, "EventCount", st.Events.Count) : st.Events.Count;
-            string subLine = " Камера: " + camDesc + "  |  Стенд: " + standMode + " (" + Clip(standTitle, 28) + ")  |  Событий: " + evCount;
-            WriteRow(1, PadClip(subLine, w), ConsoleColor.Gray, ConsoleColor.DarkGray);
 
-            // Tab bar (row 2)
-            RenderTabBar(st, 2, w);
+            StringBuilder sb = new StringBuilder(w * h * 3);
+            sb.Append(resized ? "\x1b[2J\x1b[H" : "\x1b[H");
 
-            // Body (rows 3 .. h - 3)
-            int bodyStart = 3;
-            int bodyRows = h - 5; // 2 header + 1 tabs + 1 hotkeys + 1 status
+            // Row 0: Header top border
+            sb.Append(BG_APP).Append(FG_LINE).Append(BG_PANEL).Append('╭').Append(new string('─', inner)).Append('╮').Append(RST).Append("\x1b[2;1H");
+
+            // Row 1: Header content
+            string brand = BG_ACCENT + FG_ON_ACC + BOLD + " ART Spot " + RST + BG_PANEL;
+            string srvInfo = "  " + FG_DIM + st.BaseUrl.TrimEnd('/') + (lanActive ? (FG_OK + " [LAN]") : "");
+            string rightSide = camBadge + FG_LINE + "  │  " + standChip + FG_LINE + "  │  " + FG_DIM + "Соб: " + FG_MAIN + evCount + " ";
+            string leftSide = " " + brand + srvInfo;
+            int gap = inner - VisibleLength(leftSide) - VisibleLength(rightSide);
+            if (gap < 1)
+            {
+                // Compact header if narrow console
+                leftSide = " " + brand + " " + FG_DIM + (lanActive ? "LAN " : "") + ":" + st.Port;
+                gap = inner - VisibleLength(leftSide) - VisibleLength(rightSide);
+                if (gap < 1) gap = 1;
+            }
+            AppendBoxRow(sb, leftSide + new string(' ', gap) + rightSide, w, BG_PANEL);
+
+            // Row 2: Header bottom border
+            sb.Append(FG_LINE).Append(BG_PANEL).Append('╰').Append(new string('─', inner)).Append('╯').Append(RST).Append('\n');
+
+            // Row 3: Tab bar
+            string[] tabLabels = new string[] { "[1] Камера", "[2] Стенд", "[3] События", "[4] Логи" };
+            StringBuilder tb = new StringBuilder();
+            tb.Append(BG_APP).Append(' ');
+            for (int i = 0; i < tabLabels.Length; i++)
+            {
+                if (i == st.ActiveTab)
+                {
+                    tb.Append(BG_BED).Append(FG_ACCENT).Append(BOLD).Append(' ').Append(tabLabels[i]).Append(' ').Append(RST).Append(BG_APP);
+                }
+                else
+                {
+                    tb.Append(BG_APP).Append(FG_TAB_DIM).Append(' ').Append(tabLabels[i]).Append(' ').Append(RST).Append(BG_APP);
+                }
+                tb.Append(' ');
+            }
+            string ownerHint = st.OwnsServer ? "локальный сервер" : "общий сервер";
+            int tabGap = w - VisibleLength(tb.ToString()) - ownerHint.Length - 2;
+            if (tabGap > 1)
+            {
+                tb.Append(new string(' ', tabGap)).Append(FG_MUTED).Append(ownerHint).Append(' ');
+            }
+            sb.Append(PadAnsiLine(tb.ToString(), w, BG_APP)).Append(RST).Append('\n');
+
+            // Row 4: Body top border
+            sb.Append(FG_LINE).Append(BG_PANEL).Append('╭').Append(new string('─', inner)).Append('╮').Append(RST).Append('\n');
+
+            // Rows 5 .. h-4: Active tab body
             int drawn = 0;
-            if (st.ActiveTab == 0) drawn = RenderCameraTab(st, bodyStart, w, bodyRows);
-            else if (st.ActiveTab == 1) drawn = RenderStandTab(st, bodyStart, w, bodyRows);
-            else if (st.ActiveTab == 2) drawn = RenderEventsTab(st, bodyStart, w, bodyRows);
-            else drawn = RenderLogsTab(st, bodyStart, w, bodyRows);
+            if (st.ActiveTab == 0) drawn = RenderCameraTabVt(st, sb, w, bodyRows);
+            else if (st.ActiveTab == 1) drawn = RenderStandTabVt(st, sb, w, bodyRows);
+            else if (st.ActiveTab == 2) drawn = RenderEventsTabVt(st, sb, w, bodyRows);
+            else drawn = RenderLogsTabVt(st, sb, w, bodyRows);
 
             for (int i = drawn; i < bodyRows; i++)
             {
-                WriteRow(bodyStart + i, PadClip("", w), ConsoleColor.Gray, ConsoleColor.Black);
+                AppendBoxRow(sb, "", w, BG_PANEL);
             }
 
-            // Hotkeys bar (row h - 2)
-            string hotkeys;
-            if (st.ActiveTab == 0) hotkeys = " [Enter] Подкл.  [C] Вручную  [X] Откл.  [M] Монитор  [P] Probe  [D] Демо  [W] Web  [S] Стенд  [Q] Выход";
-            else if (st.ActiveTab == 1) hotkeys = " [Enter] Запуск  [Space] Пауза  [N/→] След.  [B/←] Пред.  [K] Чёрный  [T] Стоп  [O] Открыть стенд  [Q] Выход";
-            else if (st.ActiveTab == 2) hotkeys = " [Enter] Детали  [I] Импорт .pcapng  [V] LPR-пруф  [D] Демо  [E] Очистить  [R] Обновить  [Q] Выход";
-            else hotkeys = " [F] Фильтр (" + LogLevels[st.LogLevelIdx] + ")  [E] Очистить логи  [↑↓] Прокрутка  [R] Обновить  [W] Web  [Q] Выход";
-            WriteRow(h - 2, PadClip(hotkeys, w), ConsoleColor.Black, ConsoleColor.Gray);
+            // Row h-3: Body bottom border
+            sb.Append(FG_LINE).Append(BG_PANEL).Append('╰').Append(new string('─', inner)).Append('╯').Append(RST).Append('\n');
 
-            // Status bar (row h - 1, width w-1 to avoid scroll)
+            // Row h-2: Hotkey badges (all strictly <= 100 visible chars)
+            string hk = BuildHotkeyBadges(st);
+            sb.Append(PadAnsiLine(BG_APP + " " + hk, w, BG_APP)).Append(RST).Append('\n');
+
+            // Row h-1: Status bar (w-1 to avoid terminal auto-scroll on last cell)
             string msg = string.IsNullOrEmpty(st.LastApiError) ? st.StatusMessage : ("API недоступен: " + st.LastApiError);
-            ConsoleColor fg = (st.StatusIsError || !string.IsNullOrEmpty(st.LastApiError)) ? ConsoleColor.White : ConsoleColor.Cyan;
-            ConsoleColor bg = (st.StatusIsError || !string.IsNullOrEmpty(st.LastApiError)) ? ConsoleColor.DarkRed : ConsoleColor.DarkBlue;
-            WriteRow(h - 1, PadClip(" " + msg, Math.Max(1, w - 1)), fg, bg);
-        }
+            bool isErr = st.StatusIsError || !string.IsNullOrEmpty(st.LastApiError);
+            string stBg = isErr ? BG_ERR : BG_PANEL;
+            string stAccent = isErr ? FG_ERR : FG_ACCENT;
+            string stText = isErr ? FG_ERR : FG_DIM;
+            string stLine = stBg + stAccent + " ▌ " + stText + ClipPlain(msg, Math.Max(4, w - 5));
+            sb.Append(PadAnsiLine(stLine, Math.Max(1, w - 1), stBg)).Append(RST);
 
-        private static void RenderTabBar(TuiState st, int row, int w)
-        {
-            string[] names = new string[]
-            {
-                " [1] Камера и сервер ",
-                " [2] Стенд прогона ",
-                " [3] События / LPR / Rule ",
-                " [4] Журнал логов "
-            };
-            int used = 0;
             try
             {
-                Console.SetCursorPosition(0, row);
-                for (int i = 0; i < names.Length; i++)
-                {
-                    if (used >= w) break;
-                    string chunk = names[i];
-                    if (used + chunk.Length > w) chunk = chunk.Substring(0, w - used);
-                    if (i == st.ActiveTab)
-                    {
-                        Console.BackgroundColor = ConsoleColor.Cyan;
-                        Console.ForegroundColor = ConsoleColor.Black;
-                    }
-                    else
-                    {
-                        Console.BackgroundColor = ConsoleColor.Black;
-                        Console.ForegroundColor = ConsoleColor.Gray;
-                    }
-                    Console.Write(chunk);
-                    used += chunk.Length;
-                }
-                Console.BackgroundColor = ConsoleColor.Black;
-                Console.ForegroundColor = ConsoleColor.DarkGray;
-                if (used < w)
-                {
-                    Console.Write(new string('─', Math.Max(0, w - used)));
-                }
-                Console.ResetColor();
+                Console.Write(sb.ToString());
             }
             catch
             {
             }
         }
 
-        private static int RenderCameraTab(TuiState st, int y0, int w, int bodyRows)
+        private static string BuildHotkeyBadges(TuiState st)
+        {
+            if (st.ActiveTab == 0)
+            {
+                return Badge("Enter", "Подкл") + " " + Badge("C", "Вручн") + " " + Badge("X", "Откл") + " " +
+                       Badge("M", "Мон") + " " + Badge("P", "Probe") + " " + Badge("D", "Демо") + " " +
+                       Badge("S", "Стенд") + " " + Badge("W", "Web") + " " + Badge("Q", "Выход");
+            }
+            if (st.ActiveTab == 1)
+            {
+                return Badge("Enter", "Пуск") + " " + Badge("Space", "Пауза") + " " + Badge("←/→", "Файл") + " " +
+                       Badge("K", "Чёрн") + " " + Badge("T", "Стоп") + " " + Badge("S", "Стенд") + " " +
+                       Badge("O", "Браузер") + " " + Badge("Q", "Выход");
+            }
+            if (st.ActiveTab == 2)
+            {
+                return Badge("Enter", "Детали") + " " + Badge("I", ".pcapng") + " " + Badge("V", "Пруф") + " " +
+                       Badge("D", "Демо") + " " + Badge("E", "Очист") + " " + Badge("S", "Стенд") + " " +
+                       Badge("R", "Обнов") + " " + Badge("Q", "Выход");
+            }
+            return Badge("F", "Фильтр:" + LogLevels[st.LogLevelIdx]) + " " + Badge("E", "Очист") + " " +
+                   Badge("↑↓", "Скролл") + " " + Badge("R", "Обнов") + " " + Badge("S", "Стенд") + " " +
+                   Badge("W", "Web") + " " + Badge("Q", "Выход");
+        }
+
+        private static string Badge(string key, string label)
+        {
+            return BG_CHIP + FG_ACCENT + " " + key + " " + BG_APP + FG_DIM + " " + label;
+        }
+
+        private static int RenderCameraTabVt(TuiState st, StringBuilder sb, int w, int bodyRows)
         {
             int drawn = 0;
+            int inner = w - 2;
             string standUrl = st.ServerInfo != null ? JsonUtil.GetString(st.ServerInfo, "standUrl", st.BaseUrl + "stand") : (st.BaseUrl + "stand");
             string cfgPath = st.ServerInfo != null ? JsonUtil.GetString(st.ServerInfo, "configPath", "-") : "-";
             string logPath = st.ServerInfo != null ? JsonUtil.GetString(st.ServerInfo, "logPath", "-") : "-";
             bool lanActive = st.ServerInfo != null && JsonUtil.GetBool(st.ServerInfo, "lanActive", false);
             string lanWarn = st.ServerInfo != null ? JsonUtil.GetString(st.ServerInfo, "lanWarning", "") : "";
 
-            WriteRow(y0 + drawn, PadClip(" СЕРВЕР: " + st.BaseUrl + "  |  Стенд: " + standUrl, w), ConsoleColor.Yellow, ConsoleColor.Black); drawn++;
+            AppendBoxRow(sb, " " + FG_MUTED + "СЕРВЕР  " + FG_MAIN + st.BaseUrl + FG_MUTED + "  ·  Стенд: " + FG_INFO + standUrl, w, BG_PANEL); drawn++;
             if (lanActive && st.ServerInfo != null)
             {
                 string lanStr = JoinList(st.ServerInfo, "lanUrls");
-                WriteRow(y0 + drawn, PadClip(" LAN URL: " + (string.IsNullOrEmpty(lanStr) ? "активен" : lanStr), w), ConsoleColor.Green, ConsoleColor.Black); drawn++;
+                AppendBoxRow(sb, " " + FG_MUTED + "LAN     " + FG_OK + (string.IsNullOrEmpty(lanStr) ? "активен" : lanStr), w, BG_PANEL); drawn++;
             }
             else if (!string.IsNullOrEmpty(lanWarn))
             {
-                WriteRow(y0 + drawn, PadClip(" LAN: " + lanWarn, w), ConsoleColor.DarkYellow, ConsoleColor.Black); drawn++;
+                AppendBoxRow(sb, " " + FG_MUTED + "LAN     " + FG_WARN + ClipPlain(lanWarn, Math.Max(10, inner - 10)), w, BG_PANEL); drawn++;
             }
-            WriteRow(y0 + drawn, PadClip(" Профиль: " + cfgPath, w), ConsoleColor.DarkGray, ConsoleColor.Black); drawn++;
-            WriteRow(y0 + drawn, PadClip(" Логи   : " + logPath, w), ConsoleColor.DarkGray, ConsoleColor.Black); drawn++;
+            AppendBoxRow(sb, " " + FG_MUTED + "ПРОФИЛЬ " + FG_DIM + ClipPlain(cfgPath, Math.Max(10, inner - 10)), w, BG_PANEL); drawn++;
+            AppendBoxRow(sb, " " + FG_MUTED + "ЛОГИ    " + FG_DIM + ClipPlain(logPath, Math.Max(10, inner - 10)), w, BG_PANEL); drawn++;
 
             if (st.CameraStatus != null)
             {
                 bool conn = JsonUtil.GetBool(st.CameraStatus, "Connected", false);
                 bool poll = JsonUtil.GetBool(st.CameraStatus, "Polling", false);
-                string model = JsonUtil.GetString(st.CameraStatus, "DeviceModel", "-");
-                string fw = JsonUtil.GetString(st.CameraStatus, "FirmwareVersion", "-");
+                string model = JsonUtil.GetString(st.CameraStatus, "DeviceModel", "");
+                string fw = JsonUtil.GetString(st.CameraStatus, "FirmwareVersion", "");
                 int hb = JsonUtil.GetInt(st.CameraStatus, "HeartbeatOkCount", 0);
                 string le = JsonUtil.GetString(st.CameraStatus, "LastError", "");
-                WriteRow(y0 + drawn, PadClip(" КАМЕРА : " + (conn ? "ONLINE" : "OFFLINE") + " | Модель: " + model + " | FW: " + fw + " | HB: " + hb + " | Монитор: " + (poll ? "ON" : "OFF"), w), conn ? ConsoleColor.Green : ConsoleColor.Gray, ConsoleColor.Black); drawn++;
+                string camCol = conn ? FG_OK : FG_MUTED;
+                string pollCol = poll ? FG_OK : FG_MUTED;
+                string camDetails = conn
+                    ? (FG_MUTED + "  ·  " + FG_MAIN + ClipPlain(string.IsNullOrEmpty(model) ? "—" : model, 24) + FG_MUTED + "  FW: " + FG_DIM + (string.IsNullOrEmpty(fw) ? "—" : fw) + FG_MUTED + "  HB: " + FG_DIM + hb)
+                    : (FG_MUTED + "  ·  HB: " + FG_DIM + hb);
+                AppendBoxRow(sb, " " + FG_MUTED + "КАМЕРА  " + camCol + (conn ? "● ONLINE" : "○ OFFLINE") + camDetails + FG_MUTED + "  ·  Монитор: " + pollCol + (poll ? "ON" : "OFF"), w, BG_PANEL); drawn++;
                 if (!string.IsNullOrEmpty(le))
                 {
-                    WriteRow(y0 + drawn, PadClip(" Ошибка : " + le, w), ConsoleColor.Red, ConsoleColor.Black); drawn++;
+                    AppendBoxRow(sb, " " + FG_MUTED + "ОШИБКА  " + FG_ERR + ClipPlain(le, Math.Max(10, inner - 10)), w, BG_PANEL); drawn++;
                 }
             }
 
-            WriteRow(y0 + drawn, PadClip(new string('─', w), w), ConsoleColor.DarkGray, ConsoleColor.Black); drawn++;
-            WriteRow(y0 + drawn, PadClip(" Сохранённые профили камер (" + st.Cameras.Count + ") — выберите стрелками и нажмите Enter:", w), ConsoleColor.Cyan, ConsoleColor.Black); drawn++;
+            AppendDividerRow(sb, w); drawn++;
+            AppendBoxRow(sb, " " + FG_ACCENT + BOLD + "Сохранённые профили камер" + RST + BG_PANEL + FG_MUTED + " (" + st.Cameras.Count + ") — Enter для подключения:", w, BG_PANEL); drawn++;
 
             int listH = Math.Max(1, bodyRows - drawn);
             AdjustScroll(st, st.Cameras.Count, listH);
 
             if (st.Cameras.Count == 0)
             {
-                WriteRow(y0 + drawn, PadClip("  (список пуст — нажмите C для подключения по IP)", w), ConsoleColor.DarkGray, ConsoleColor.Black); drawn++;
+                AppendBoxRow(sb, "   " + FG_MUTED + "(список пуст — нажмите C для подключения по IP)", w, BG_PANEL); drawn++;
                 return drawn;
             }
 
@@ -932,31 +1168,33 @@ namespace DetectorQALab
                 int idx = st.ScrollOffset + r;
                 if (idx >= st.Cameras.Count) break;
                 Dictionary<string, object> c = st.Cameras[idx];
-                string line = string.Format(" {0} {1,-22} {2}://{3}:{4}  ({5})",
-                    idx == st.SelectedIndex ? ">" : " ",
-                    Clip(JsonUtil.GetString(c, "Name", "Без имени"), 22),
-                    JsonUtil.GetString(c, "Protocol", "http"),
-                    JsonUtil.GetString(c, "Ip", ""),
-                    JsonUtil.GetInt(c, "Port", 80),
-                    JsonUtil.GetString(c, "Username", "admin"));
-                if (idx == st.SelectedIndex) WriteRow(y0 + drawn, PadClip(line, w), ConsoleColor.Black, ConsoleColor.Cyan);
-                else WriteRow(y0 + drawn, PadClip(line, w), ConsoleColor.Gray, ConsoleColor.Black);
+                bool sel = idx == st.SelectedIndex;
+                string name = ClipPlain(JsonUtil.GetString(c, "Name", "Без имени"), 28);
+                string endpoint = JsonUtil.GetString(c, "Protocol", "http") + "://" + JsonUtil.GetString(c, "Ip", "") + ":" + JsonUtil.GetInt(c, "Port", 80);
+                string user = JsonUtil.GetString(c, "Username", "admin");
+                string rowBg = sel ? BG_BED : BG_PANEL;
+                string marker = sel ? (FG_ACCENT + "▌ ") : "  ";
+                string text = marker + (sel ? (FG_MAIN + BOLD) : FG_MAIN) + string.Format("{0,-28}", name) + RST + rowBg + "  " + FG_INFO + string.Format("{0,-28}", ClipPlain(endpoint, 28)) + "  " + FG_MUTED + user;
+                AppendBoxRow(sb, text, w, rowBg);
                 drawn++;
             }
             return drawn;
         }
 
-        private static int RenderStandTab(TuiState st, int y0, int w, int bodyRows)
+        private static int RenderStandTabVt(TuiState st, StringBuilder sb, int w, int bodyRows)
         {
             int drawn = 0;
             string mode = st.StandState != null ? JsonUtil.GetString(st.StandState, "Mode", "idle").ToUpperInvariant() : "IDLE";
             bool paused = st.StandState != null && JsonUtil.GetBool(st.StandState, "Paused", false);
-            string title = st.StandState != null ? JsonUtil.GetString(st.StandState, "ActivePresetTitle", "-") : "-";
+            string rawTitle = st.StandState != null ? JsonUtil.GetString(st.StandState, "ActivePresetTitle", "") : "";
+            bool emptyTitle = string.IsNullOrEmpty(rawTitle) || string.IsNullOrEmpty(rawTitle.Trim()) || rawTitle.Trim() == "-";
+            string titleDisplay = emptyTitle ? (FG_MUTED + "не выбран") : (FG_MAIN + ClipPlain(rawTitle, 36));
             int curIdx = st.StandState != null ? JsonUtil.GetInt(st.StandState, "CurrentIndex", -1) : -1;
             int total = st.StandState != null ? JsonUtil.GetInt(st.StandState, "TotalItems", 0) : 0;
 
-            WriteRow(y0 + drawn, PadClip(" СТЕНД: " + mode + (paused ? " (PAUSED)" : "") + "  |  " + title + "  |  Элемент: " + (curIdx + 1) + "/" + total, w), ConsoleColor.Yellow, ConsoleColor.Black); drawn++;
-            WriteRow(y0 + drawn, PadClip(new string('─', w), w), ConsoleColor.DarkGray, ConsoleColor.Black); drawn++;
+            string mCol = paused ? FG_WARN : (mode == "SHOW" ? FG_OK : FG_MUTED);
+            AppendBoxRow(sb, " " + FG_MUTED + "СТЕНД   " + mCol + BOLD + mode + (paused ? " (PAUSED)" : "") + RST + BG_PANEL + FG_MUTED + "  ·  " + titleDisplay + FG_MUTED + "  ·  Файл: " + FG_DIM + (curIdx + 1) + "/" + total, w, BG_PANEL); drawn++;
+            AppendDividerRow(sb, w); drawn++;
 
             int listH = Math.Max(1, bodyRows - drawn);
             AdjustScroll(st, st.Presets.Count, listH);
@@ -970,26 +1208,39 @@ namespace DetectorQALab
                 string pid = JsonUtil.GetString(p, "Id", "");
                 List<Dictionary<string, object>> vars = ExtractDictList(p, "Variants");
                 bool isActive = !string.IsNullOrEmpty(activePid) && string.Equals(activePid, pid, StringComparison.OrdinalIgnoreCase);
-                string line = string.Format(" {0}{1} [{2,-9}] {3,-32} ({4}, вар.: {5})",
-                    idx == st.SelectedIndex ? ">" : " ",
-                    isActive ? "*" : " ",
-                    Clip(JsonUtil.GetString(p, "Code", pid.ToUpperInvariant()), 9),
-                    Clip(JsonUtil.GetString(p, "Title", pid), 32),
-                    JsonUtil.GetString(p, "Kind", "video"),
-                    vars.Count);
-                if (idx == st.SelectedIndex) WriteRow(y0 + drawn, PadClip(line, w), ConsoleColor.Black, ConsoleColor.Cyan);
-                else if (isActive) WriteRow(y0 + drawn, PadClip(line, w), ConsoleColor.Green, ConsoleColor.Black);
-                else WriteRow(y0 + drawn, PadClip(line, w), ConsoleColor.Gray, ConsoleColor.Black);
+                bool sel = idx == st.SelectedIndex;
+
+                string rowBg = sel ? BG_BED : BG_PANEL;
+                string marker = sel ? (FG_ACCENT + "▌") : (isActive ? (FG_OK + "●") : " ");
+                string code = ClipPlain(JsonUtil.GetString(p, "Code", pid.ToUpperInvariant()), 12);
+                string pTitle = ClipPlain(JsonUtil.GetString(p, "Title", pid), 30);
+                string kind = JsonUtil.GetString(p, "Kind", "video");
+
+                string favLabel = "";
+                for (int vi = 0; vi < vars.Count; vi++)
+                {
+                    if (JsonUtil.GetBool(vars[vi], "IsFavorite", false))
+                    {
+                        favLabel = JsonUtil.GetString(vars[vi], "Label", "");
+                        break;
+                    }
+                }
+                if (string.IsNullOrEmpty(favLabel) && vars.Count > 0) favLabel = JsonUtil.GetString(vars[0], "Label", "");
+
+                string codeCol = isActive ? FG_OK : (sel ? FG_ACCENT : FG_DIM);
+                string titleCol = sel ? (FG_MAIN + BOLD) : (isActive ? FG_OK : FG_MAIN);
+                string text = marker + " " + codeCol + string.Format("[{0,-12}]", code) + RST + rowBg + " " + titleCol + string.Format("{0,-30}", pTitle) + RST + rowBg + "  " + FG_MUTED + string.Format("{0,-12}", ClipPlain(kind, 12)) + "  " + FG_DIM + string.Format("вар: {0}", vars.Count) + (string.IsNullOrEmpty(favLabel) ? "" : ("  " + FG_WARN + "★ " + FG_DIM + ClipPlain(favLabel, 18)));
+                AppendBoxRow(sb, text, w, rowBg);
                 drawn++;
             }
             return drawn;
         }
 
-        private static int RenderEventsTab(TuiState st, int y0, int w, int bodyRows)
+        private static int RenderEventsTabVt(TuiState st, StringBuilder sb, int w, int bodyRows)
         {
             int drawn = 0;
-            WriteRow(y0 + drawn, PadClip(string.Format("   {0,-12} {1,-10} {2,-6} {3,-14} {4,-10} {5}", "ВРЕМЯ", "ДЕТЕКТОР", "BBOX", "RULE", "ИСТОЧНИК", "СВОДКА"), w), ConsoleColor.Yellow, ConsoleColor.Black); drawn++;
-            WriteRow(y0 + drawn, PadClip(new string('─', w), w), ConsoleColor.DarkGray, ConsoleColor.Black); drawn++;
+            AppendBoxRow(sb, "   " + FG_MUTED + string.Format("{0,-12} {1,-12} {2,-6} {3,-12} {4,-10} {5}", "ВРЕМЯ", "ДЕТЕКТОР", "BBOX", "RULE", "ИСТОЧНИК", "СВОДКА"), w, BG_PANEL); drawn++;
+            AppendDividerRow(sb, w); drawn++;
 
             int detailRows = 3;
             int listH = Math.Max(1, bodyRows - drawn - detailRows - 1);
@@ -997,7 +1248,7 @@ namespace DetectorQALab
 
             if (st.Events.Count == 0)
             {
-                WriteRow(y0 + drawn, PadClip("  (событий пока нет — нажмите D для демо-события или I для импорта .pcapng)", w), ConsoleColor.DarkGray, ConsoleColor.Black);
+                AppendBoxRow(sb, "   " + FG_MUTED + "(событий пока нет — нажмите D для демо или I для импорта .pcapng)", w, BG_PANEL);
                 drawn++;
             }
             else
@@ -1007,66 +1258,72 @@ namespace DetectorQALab
                     int idx = st.ScrollOffset + r;
                     if (idx >= st.Events.Count) break;
                     Dictionary<string, object> ev = st.Events[idx];
+                    bool sel = idx == st.SelectedIndex;
                     string bboxBadge = GetBBoxBadge(ev);
                     string rules = JoinList(ev, "Rules");
                     if (string.IsNullOrEmpty(rules)) rules = "-";
                     string src = JsonUtil.GetString(ev, "SourceTag", "-");
                     if (string.IsNullOrEmpty(src)) src = "live";
-                    string line = string.Format(" {0} {1,-12} {2,-10} {3,-6} {4,-14} {5,-10} {6}",
-                        idx == st.SelectedIndex ? ">" : " ",
-                        Clip(JsonUtil.GetString(ev, "ReceivedAt", ""), 12),
-                        Clip(JsonUtil.GetString(ev, "Detector", ""), 10),
-                        bboxBadge,
-                        Clip(rules, 14),
-                        Clip(src, 10),
-                        JsonUtil.GetString(ev, "Summary", ""));
-                    ConsoleColor fg = ConsoleColor.Gray;
-                    if (bboxBadge == "OK") fg = ConsoleColor.Green;
-                    else if (bboxBadge == "FAIL") fg = ConsoleColor.Red;
-                    if (idx == st.SelectedIndex) WriteRow(y0 + drawn, PadClip(line, w), ConsoleColor.Black, ConsoleColor.Cyan);
-                    else WriteRow(y0 + drawn, PadClip(line, w), fg, ConsoleColor.Black);
+
+                    string rowBg = sel ? BG_BED : BG_PANEL;
+                    string marker = sel ? (FG_ACCENT + "▌ ") : "  ";
+                    string bCol = bboxBadge == "OK" ? FG_OK : (bboxBadge == "FAIL" || bboxBadge == "EMPTY" ? FG_ERR : FG_MUTED);
+                    string rCol = rules == "-" ? FG_MUTED : FG_OK;
+                    int sumMax = Math.Max(8, w - 62);
+
+                    string text = marker + FG_DIM + string.Format("{0,-12}", ClipPlain(JsonUtil.GetString(ev, "ReceivedAt", ""), 12)) + " "
+                        + (sel ? (FG_MAIN + BOLD) : FG_MAIN) + string.Format("{0,-12}", ClipPlain(JsonUtil.GetString(ev, "Detector", ""), 12)) + RST + rowBg + " "
+                        + bCol + string.Format("{0,-6}", bboxBadge) + " "
+                        + rCol + string.Format("{0,-12}", ClipPlain(rules, 12)) + " "
+                        + FG_INFO + string.Format("{0,-10}", ClipPlain(src, 10)) + " "
+                        + FG_DIM + ClipPlain(JsonUtil.GetString(ev, "Summary", ""), sumMax);
+                    AppendBoxRow(sb, text, w, rowBg);
                     drawn++;
                 }
             }
 
             while (drawn < bodyRows - detailRows - 1)
             {
-                WriteRow(y0 + drawn, PadClip("", w), ConsoleColor.Gray, ConsoleColor.Black);
+                AppendBoxRow(sb, "", w, BG_PANEL);
                 drawn++;
             }
 
-            WriteRow(y0 + drawn, PadClip(new string('─', w), w), ConsoleColor.DarkGray, ConsoleColor.Black); drawn++;
+            AppendDividerRow(sb, w); drawn++;
             if (st.Events.Count > 0)
             {
                 Dictionary<string, object> sel = st.Events[ClampIndex(st.SelectedIndex, st.Events.Count)];
-                WriteRow(y0 + drawn, PadClip(" BBox  : " + FormatBBoxLine(sel), w), ConsoleColor.Cyan, ConsoleColor.Black); drawn++;
-                WriteRow(y0 + drawn, PadClip(" Кадр  : declared " + JsonUtil.GetInt(sel, "DeclaredWidth", 0) + "x" + JsonUtil.GetInt(sel, "DeclaredHeight", 0)
-                    + " | actual " + JsonUtil.GetInt(sel, "ActualWidth", 0) + "x" + JsonUtil.GetInt(sel, "ActualHeight", 0)
-                    + " | crop " + JsonUtil.GetInt(sel, "CropWidth", 0) + "x" + JsonUtil.GetInt(sel, "CropHeight", 0), w), ConsoleColor.Gray, ConsoleColor.Black); drawn++;
+                string bBadge = GetBBoxBadge(sel);
+                string bCol = bBadge == "OK" ? FG_OK : (bBadge == "FAIL" ? FG_ERR : FG_MUTED);
+                AppendBoxRow(sb, " " + FG_MUTED + "BBox   : " + bCol + ClipPlain(FormatBBoxLine(sel), Math.Max(10, w - 13)), w, BG_PANEL); drawn++;
+                AppendBoxRow(sb, " " + FG_MUTED + "Кадр   : " + FG_DIM + "declared " + JsonUtil.GetInt(sel, "DeclaredWidth", 0) + "x" + JsonUtil.GetInt(sel, "DeclaredHeight", 0)
+                    + "  ·  actual " + JsonUtil.GetInt(sel, "ActualWidth", 0) + "x" + JsonUtil.GetInt(sel, "ActualHeight", 0)
+                    + "  ·  crop " + JsonUtil.GetInt(sel, "CropWidth", 0) + "x" + JsonUtil.GetInt(sel, "CropHeight", 0), w, BG_PANEL); drawn++;
                 string rules = JoinList(sel, "Rules");
-                WriteRow(y0 + drawn, PadClip(" Rules : " + (string.IsNullOrEmpty(rules) ? "-" : rules) + "  |  Сводка: " + JsonUtil.GetString(sel, "Summary", ""), w), ConsoleColor.Gray, ConsoleColor.Black); drawn++;
+                AppendBoxRow(sb, " " + FG_MUTED + "Rules  : " + (string.IsNullOrEmpty(rules) ? (FG_MUTED + "-") : (FG_OK + rules)) + FG_MUTED + "  ·  " + FG_DIM + ClipPlain(JsonUtil.GetString(sel, "Summary", ""), Math.Max(10, w - 30)), w, BG_PANEL); drawn++;
             }
             else
             {
-                WriteRow(y0 + drawn, PadClip(" Выберите событие для просмотра BBox и размеров кадра.", w), ConsoleColor.DarkGray, ConsoleColor.Black); drawn++;
-                WriteRow(y0 + drawn, PadClip("", w), ConsoleColor.Gray, ConsoleColor.Black); drawn++;
-                WriteRow(y0 + drawn, PadClip("", w), ConsoleColor.Gray, ConsoleColor.Black); drawn++;
+                AppendBoxRow(sb, " " + FG_MUTED + "Выберите событие для просмотра BBox и размеров кадра.", w, BG_PANEL); drawn++;
+                AppendBoxRow(sb, "", w, BG_PANEL); drawn++;
+                AppendBoxRow(sb, "", w, BG_PANEL); drawn++;
             }
             return drawn;
         }
 
-        private static int RenderLogsTab(TuiState st, int y0, int w, int bodyRows)
+        private static int RenderLogsTabVt(TuiState st, StringBuilder sb, int w, int bodyRows)
         {
             int drawn = 0;
-            WriteRow(y0 + drawn, PadClip(" Фильтр: " + LogLevels[st.LogLevelIdx] + "  |  Показано: " + st.Logs.Count + "/" + st.LogTotal + "  |  Файл: " + st.LogPath, w), ConsoleColor.Yellow, ConsoleColor.Black); drawn++;
-            WriteRow(y0 + drawn, PadClip(new string('─', w), w), ConsoleColor.DarkGray, ConsoleColor.Black); drawn++;
+            string curLvl = LogLevels[st.LogLevelIdx];
+            string lCol = curLvl == "ERROR" ? FG_ERR : (curLvl == "WARN" ? FG_WARN : (curLvl == "INFO" ? FG_OK : FG_ACCENT));
+            AppendBoxRow(sb, " " + FG_MUTED + "ФИЛЬТР  " + lCol + BOLD + curLvl + RST + BG_PANEL + FG_MUTED + "  ·  Записей: " + FG_MAIN + st.Logs.Count + "/" + st.LogTotal + FG_MUTED + "  ·  " + FG_DIM + ClipPlain(st.LogPath, Math.Max(10, w - 38)), w, BG_PANEL); drawn++;
+            AppendDividerRow(sb, w); drawn++;
 
             int listH = Math.Max(1, bodyRows - drawn);
             AdjustScroll(st, st.Logs.Count, listH);
 
             if (st.Logs.Count == 0)
             {
-                WriteRow(y0 + drawn, PadClip("  (записей по выбранному фильтру нет)", w), ConsoleColor.DarkGray, ConsoleColor.Black);
+                AppendBoxRow(sb, "   " + FG_MUTED + "(записей по выбранному фильтру нет)", w, BG_PANEL);
                 drawn++;
                 return drawn;
             }
@@ -1076,26 +1333,125 @@ namespace DetectorQALab
                 int idx = st.ScrollOffset + r;
                 if (idx >= st.Logs.Count) break;
                 Dictionary<string, object> lg = st.Logs[idx];
-                string lvl = JsonUtil.GetString(lg, "Level", "INFO");
+                bool sel = idx == st.SelectedIndex;
+                string lvl = JsonUtil.GetString(lg, "Level", "INFO").ToUpperInvariant();
                 string t = JsonUtil.GetString(lg, "Time", "");
                 if (t.Length > 19) t = t.Substring(11, 12);
-                string line = string.Format(" {0} {1,-12} [{2,-5}] [{3,-11}] {4}",
-                    idx == st.SelectedIndex ? ">" : " ",
-                    t,
-                    lvl,
-                    Clip(JsonUtil.GetString(lg, "Source", ""), 11),
-                    JsonUtil.GetString(lg, "Message", ""));
+                string lvlCol = lvl == "ERROR" ? FG_ERR : (lvl == "WARN" ? FG_WARN : FG_OK);
+                string rowBg = sel ? BG_BED : BG_PANEL;
+                string marker = sel ? (FG_ACCENT + "▌ ") : "  ";
+                int msgMax = Math.Max(10, w - 40);
 
-                ConsoleColor fg = ConsoleColor.Gray;
-                if (lvl == "WARN") fg = ConsoleColor.Yellow;
-                else if (lvl == "ERROR") fg = ConsoleColor.Red;
-                else if (lvl == "INFO") fg = ConsoleColor.Green;
-
-                if (idx == st.SelectedIndex) WriteRow(y0 + drawn, PadClip(line, w), ConsoleColor.Black, ConsoleColor.Cyan);
-                else WriteRow(y0 + drawn, PadClip(line, w), fg, ConsoleColor.Black);
+                string text = marker + FG_MUTED + string.Format("{0,-12}", t) + " "
+                    + lvlCol + string.Format("{0,-5}", ClipPlain(lvl, 5)) + " "
+                    + FG_INFO + string.Format("{0,-13}", ClipPlain(JsonUtil.GetString(lg, "Source", ""), 13)) + " "
+                    + FG_MAIN + ClipPlain(JsonUtil.GetString(lg, "Message", ""), msgMax);
+                AppendBoxRow(sb, text, w, rowBg);
                 drawn++;
             }
             return drawn;
+        }
+
+        private static void AppendDividerRow(StringBuilder sb, int w)
+        {
+            sb.Append(FG_LINE).Append(BG_PANEL).Append('├').Append(new string('─', w - 2)).Append('┤').Append(RST).Append('\n');
+        }
+
+        private static void AppendBoxRow(StringBuilder sb, string content, int w, string bg)
+        {
+            int inner = w - 2;
+            sb.Append(FG_LINE).Append(BG_PANEL).Append('│');
+            sb.Append(PadAnsiLine(bg + content, inner, bg));
+            sb.Append(FG_LINE).Append(BG_PANEL).Append('│').Append(RST).Append('\n');
+        }
+
+        internal static string PadAnsiLine(string text, int targetWidth, string fillBg)
+        {
+            if (targetWidth <= 0) return "";
+            StringBuilder outSb = new StringBuilder(text.Length + 32);
+            int vis = 0;
+            int i = 0;
+            while (i < text.Length)
+            {
+                char ch = text[i];
+                if (ch == '\x1b' && i + 1 < text.Length && text[i + 1] == '[')
+                {
+                    int end = text.IndexOf('m', i + 2);
+                    if (end >= 0)
+                    {
+                        outSb.Append(text, i, end - i + 1);
+                        i = end + 1;
+                        continue;
+                    }
+                }
+                if (ch == '\r' || ch == '\n' || ch == '\t')
+                {
+                    ch = ' ';
+                }
+                if (vis < targetWidth)
+                {
+                    outSb.Append(ch);
+                    vis++;
+                }
+                i++;
+            }
+            if (vis < targetWidth)
+            {
+                outSb.Append(fillBg);
+                outSb.Append(' ', targetWidth - vis);
+            }
+            return outSb.ToString();
+        }
+
+        internal static int VisibleLength(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            int vis = 0;
+            int i = 0;
+            while (i < text.Length)
+            {
+                if (text[i] == '\x1b' && i + 1 < text.Length && text[i + 1] == '[')
+                {
+                    int end = text.IndexOf('m', i + 2);
+                    if (end >= 0)
+                    {
+                        i = end + 1;
+                        continue;
+                    }
+                }
+                vis++;
+                i++;
+            }
+            return vis;
+        }
+
+        private static string ClipPlain(string s, int maxLen)
+        {
+            string clean = (s ?? "").Replace("\r", " ").Replace("\n", " ").Replace("\t", " ").Replace("\x1b", "");
+            if (clean.Length <= maxLen) return clean;
+            if (maxLen <= 1) return clean.Substring(0, Math.Max(0, maxLen));
+            return clean.Substring(0, maxLen - 1) + "…";
+        }
+
+        private static string Clip(string s, int maxLen)
+        {
+            return ClipPlain(s, maxLen);
+        }
+
+        private static void RenderPlainFallback(TuiState st, int w, int h)
+        {
+            bool lanActive = st.ServerInfo != null && JsonUtil.GetBool(st.ServerInfo, "lanActive", false);
+            string topLine = " ART Spot · TUI  |  " + st.BaseUrl + (lanActive ? " [LAN]" : "");
+            WritePlainRow(0, PadClip(topLine, w), ConsoleColor.White, ConsoleColor.DarkMagenta);
+            int bodyRows = Math.Max(4, h - 5);
+            for (int i = 0; i < bodyRows; i++) WritePlainRow(2 + i, PadClip("", w), ConsoleColor.Gray, ConsoleColor.Black);
+            string hotkeys;
+            if (st.ActiveTab == 0) hotkeys = " [Enter] Подкл  [C] Вручн  [X] Откл  [M] Мон  [P] Probe  [D] Демо  [S] Стенд  [W] Web  [Q] Выход";
+            else if (st.ActiveTab == 1) hotkeys = " [Enter] Пуск  [Space] Пауза  [←/→] Файл  [K] Чёрн  [T] Стоп  [S] Стенд  [O] Браузер  [Q] Выход";
+            else if (st.ActiveTab == 2) hotkeys = " [Enter] Детали  [I] .pcapng  [V] Пруф  [D] Демо  [E] Очист  [S] Стенд  [R] Обнов  [Q] Выход";
+            else hotkeys = " [F] Фильтр (" + LogLevels[st.LogLevelIdx] + ")  [E] Очист  [↑↓] Скролл  [R] Обнов  [S] Стенд  [W] Web  [Q] Выход";
+            WritePlainRow(h - 2, PadClip(hotkeys, w), ConsoleColor.Black, ConsoleColor.Gray);
+            WritePlainRow(h - 1, PadClip(" " + st.StatusMessage, Math.Max(1, w - 1)), ConsoleColor.Cyan, ConsoleColor.DarkBlue);
         }
 
         private static string GetBBoxBadge(Dictionary<string, object> ev)
@@ -1148,7 +1504,7 @@ namespace DetectorQALab
             st.StatusIsError = isErr;
         }
 
-        private static void WriteRow(int row, string text, ConsoleColor fg, ConsoleColor bg)
+        private static void WritePlainRow(int row, string text, ConsoleColor fg, ConsoleColor bg)
         {
             try
             {
@@ -1166,14 +1522,14 @@ namespace DetectorQALab
 
         private static int GetConsoleWidth()
         {
-            try { return Math.Max(40, Console.WindowWidth); }
-            catch { return 100; }
+            try { return Math.Max(48, Console.WindowWidth); }
+            catch { return 110; }
         }
 
         private static int GetConsoleHeight()
         {
-            try { return Math.Max(14, Console.WindowHeight); }
-            catch { return 30; }
+            try { return Math.Max(16, Console.WindowHeight); }
+            catch { return 32; }
         }
 
         private static string PadClip(string s, int width)
@@ -1183,14 +1539,6 @@ namespace DetectorQALab
             if (clean.Length > width) return clean.Substring(0, width);
             if (clean.Length < width) return clean + new string(' ', width - clean.Length);
             return clean;
-        }
-
-        private static string Clip(string s, int maxLen)
-        {
-            string clean = (s ?? "").Replace("\r", " ").Replace("\n", " ");
-            if (clean.Length <= maxLen) return clean;
-            if (maxLen <= 1) return clean.Substring(0, Math.Max(0, maxLen));
-            return clean.Substring(0, maxLen - 1) + "…";
         }
 
         private static string JoinList(Dictionary<string, object> dict, string key)
@@ -1223,8 +1571,53 @@ namespace DetectorQALab
 
         private static string NormalizeBaseUrl(string url)
         {
-            if (string.IsNullOrEmpty(url)) return "http://127.0.0.1:18760/";
+            if (string.IsNullOrEmpty(url)) return "http://127.0.0.1:" + LocalServer.DefaultPort + "/";
             return url.EndsWith("/") ? url : (url + "/");
+        }
+
+        private static int ExtractPort(string url)
+        {
+            try
+            {
+                Uri u = new Uri(NormalizeBaseUrl(url));
+                return u.Port;
+            }
+            catch
+            {
+                return LocalServer.DefaultPort;
+            }
+        }
+
+        internal static bool OpenStandWindow(string exeDir, string baseUrl, int port, out string message)
+        {
+            string url = NormalizeBaseUrl(baseUrl);
+            string dir = string.IsNullOrEmpty(exeDir) ? AppDomain.CurrentDomain.BaseDirectory : exeDir;
+            string guiExe = Path.Combine(dir, "DetectorQALab.exe");
+            int targetPort = port > 0 ? port : ExtractPort(url);
+
+            if (File.Exists(guiExe))
+            {
+                try
+                {
+                    string args = "--stand" + (targetPort > 0 ? (" --port " + targetPort) : "");
+                    ProcessStartInfo psi = new ProcessStartInfo(guiExe, args);
+                    psi.UseShellExecute = true;
+                    psi.WorkingDirectory = dir;
+                    Process.Start(psi);
+                    message = "Открыто окно стенда (DetectorQALab.exe " + args + ")";
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    OpenUrl(url + "stand");
+                    message = "Не удалось запустить DetectorQALab.exe (" + ex.Message + ") — открыт стенд в браузере.";
+                    return false;
+                }
+            }
+
+            OpenUrl(url + "stand");
+            message = "DetectorQALab.exe не найден — открыт стенд в браузере: " + url + "stand";
+            return false;
         }
 
         private static void OpenUrl(string url)

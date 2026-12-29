@@ -173,6 +173,19 @@
       if (e.target === backdrop) backdrop.classList.remove("open");
     });
   });
+  function setCamPassVisible(visible) {
+    const inp = $("camPass");
+    const btn = $("btnToggleCamPass");
+    if (!inp || !btn) return;
+    inp.type = visible ? "text" : "password";
+    btn.innerHTML = visible ? SVG_EYE_OFF : SVG_EYE;
+    btn.classList.toggle("is-shown", !!visible);
+    btn.setAttribute("aria-pressed", visible ? "true" : "false");
+    const tip = visible ? "Скрыть пароль" : "Показать пароль";
+    btn.setAttribute("aria-label", tip);
+    btn.title = tip;
+  }
+
   function toggleCamPopover(force) {
     const pop = $("camPopover");
     const btn = $("btnCamPopover");
@@ -180,6 +193,15 @@
     const open = typeof force === "boolean" ? force : !pop.classList.contains("open");
     pop.classList.toggle("open", open);
     btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (!open) setCamPassVisible(false);
+  }
+
+  if ($("btnToggleCamPass")) {
+    $("btnToggleCamPass").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const inp = $("camPass");
+      if (inp) setCamPassVisible(inp.type === "password");
+    });
   }
 
   if ($("btnCamPopover")) {
@@ -311,7 +333,7 @@
           if (f.x < -6) f.x = snowState.w + 6;
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = isLight ? ("rgba(125, 175, 235, " + (f.a * 0.85).toFixed(2) + ")") : ("rgba(224, 242, 254, " + f.a.toFixed(2) + ")");
+          ctx.fillStyle = isLight ? ("rgba(102, 150, 212, " + (f.a * 0.85).toFixed(2) + ")") : ("rgba(224, 242, 254, " + f.a.toFixed(2) + ")");
           ctx.fill();
         }
       }
@@ -436,6 +458,7 @@
   }
 
   $("camProfileSelect").addEventListener("change", () => {
+    setCamPassVisible(false);
     const id = $("camProfileSelect").value;
     const cams = (state.config && state.config.Cameras) || [];
     const cam = cams.find((c) => c.Id === id);

@@ -11,6 +11,7 @@ namespace DetectorQALab
         private readonly string _exeDir;
         private readonly string _configPath;
         private AppConfig _config;
+        private string _cachedJson;
 
         public string ConfigPath
         {
@@ -152,8 +153,11 @@ namespace DetectorQALab
         {
             lock (_lock)
             {
-                string json = JsonUtil.Serialize(_config);
-                return JsonUtil.Deserialize<AppConfig>(json);
+                if (string.IsNullOrEmpty(_cachedJson))
+                {
+                    _cachedJson = JsonUtil.Serialize(_config);
+                }
+                return JsonUtil.Deserialize<AppConfig>(_cachedJson);
             }
         }
 
@@ -600,7 +604,9 @@ namespace DetectorQALab
                 {
                     Directory.CreateDirectory(dir);
                 }
-                string json = JsonUtil.PrettyPrint(JsonUtil.Serialize(_config));
+                string compact = JsonUtil.Serialize(_config);
+                _cachedJson = compact;
+                string json = JsonUtil.PrettyPrint(compact);
                 string tmp = _configPath + ".tmp";
                 File.WriteAllText(tmp, json, new UTF8Encoding(false));
                 if (File.Exists(_configPath))

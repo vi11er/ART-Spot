@@ -86,6 +86,7 @@ namespace DetectorQALab.Gui.Controls
         private void OnTick(object? sender, EventArgs e)
         {
             if (!_active || Bounds.Width <= 0 || Bounds.Height <= 0) return;
+            if (TopLevel.GetTopLevel(this) is Window win && win.WindowState == WindowState.Minimized) return;
             double w = Bounds.Width;
             double h = Bounds.Height;
             for (int i = 0; i < _flakes.Count; i++)
@@ -104,6 +105,7 @@ namespace DetectorQALab.Gui.Controls
         public override void Render(DrawingContext context)
         {
             if (!_active) return;
+            if (TopLevel.GetTopLevel(this) is Window win && win.WindowState == WindowState.Minimized) return;
             IBrush[] palette = _isLight ? LightBrushes : DarkBrushes;
             for (int i = 0; i < _flakes.Count; i++)
             {

@@ -30,14 +30,14 @@ namespace DetectorQALab.Gui.Controls
             EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
             GradientStops =
             {
-                new GradientStop(Color.Parse("#FFFFFF"), 0.0),
-                new GradientStop(Color.Parse("#E3F0FC"), 0.68),
-                new GradientStop(Color.Parse("#B5D2EF"), 1.0)
+                new GradientStop(Color.Parse("#D9E2EC"), 0.0),
+                new GradientStop(Color.Parse("#C4D2E2"), 0.68),
+                new GradientStop(Color.Parse("#9DB3CE"), 1.0)
             }
         };
 
         private static readonly Pen DarkCrestPen = new Pen(new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)), 1.0);
-        private static readonly Pen LightCrestPen = new Pen(new SolidColorBrush(Color.FromArgb(195, 165, 200, 236)), 1.0);
+        private static readonly Pen LightCrestPen = new Pen(new SolidColorBrush(Color.FromArgb(190, 134, 158, 188)), 1.0);
         private static readonly IBrush ShadowBrush = new SolidColorBrush(Color.FromArgb(42, 130, 175, 224));
 
         private readonly DispatcherTimer _growTimer;

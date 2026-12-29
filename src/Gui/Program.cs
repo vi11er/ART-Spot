@@ -13,16 +13,18 @@ namespace DetectorQALab.Gui
 {
     public sealed class GuiRuntimeContext
     {
-        public string BaseUrl = "http://127.0.0.1:18760/";
+        public string BaseUrl = "http://127.0.0.1:" + DetectorQALab.LocalServer.DefaultPort + "/";
         public string ExePath = "";
         public string ExeDir = "";
         public string AppRoot = "";
         public bool OwnsServer = true;
+        public bool StandOnly = false;
+        public bool WebOnly = false;
         public bool LanActive = false;
         public List<string> LanUrls = new List<string>();
         public string ConfigDir = "";
         public string LogsDir = "";
-        public int Port = 18760;
+        public int Port = DetectorQALab.LocalServer.DefaultPort;
         public DetectorQALab.LocalServer? Server;
         public DetectorQALab.ConfigStore? ConfigStore;
         public DetectorQALab.MediaLibrary? MediaLibrary;
@@ -63,6 +65,7 @@ namespace DetectorQALab.Gui
             bool tuiMode = false;
             bool webMode = false;
             bool statusOnly = false;
+            bool standOnly = false;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -79,6 +82,7 @@ namespace DetectorQALab.Gui
                 else if (a == "--tui") tuiMode = true;
                 else if (a == "--web" || a == "--server") webMode = true;
                 else if (a == "--status") statusOnly = true;
+                else if (a == "--stand") standOnly = true;
                 else if (a == "--port" && i + 1 < args.Length)
                 {
                     int p;
@@ -86,19 +90,18 @@ namespace DetectorQALab.Gui
                 }
             }
 
-            string exePath = Assembly.GetExecutingAssembly().Location;
-            if (string.IsNullOrEmpty(exePath))
-            {
-                exePath = Environment.ProcessPath ?? AppContext.BaseDirectory;
-            }
-            string exeDir = Path.GetDirectoryName(exePath) ?? AppContext.BaseDirectory;
+            string? procPath = Environment.ProcessPath;
+            string exeDir = (!string.IsNullOrEmpty(procPath) ? Path.GetDirectoryName(procPath) : null) ?? AppContext.BaseDirectory;
+            string exePath = (!string.IsNullOrEmpty(procPath) && procPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(procPath))
+                ? procPath
+                : Path.Combine(exeDir, "DetectorQALab.exe");
             string appRoot = ResolveAppRoot(exeDir);
             string uiDir = Path.Combine(appRoot, "ui");
             string bundledMediaDir = Path.Combine(appRoot, "media");
-            int targetPort = preferredPort > 0 ? preferredPort : 18760;
+            int targetPort = preferredPort > 0 ? preferredPort : DetectorQALab.LocalServer.DefaultPort;
             string existingUrl = "http://127.0.0.1:" + targetPort + "/";
 
-            if (tuiMode || webMode || statusOnly)
+            if (tuiMode || statusOnly)
             {
                 return DelegateToConsoleHost(exeDir, args);
             }
@@ -122,7 +125,53 @@ namespace DetectorQALab.Gui
 
             try
             {
-                if (!allowNewInstance && !noOpen)
+                if (standOnly && !allowNewInstance && Win32Dwm.TryFocusExistingWindowByTitle("ART Spot — Стенд"))
+                {
+                    DetectorQALab.AppLogger.Init(logsDir);
+                    DetectorQALab.AppLogger.Info("Program", "Окно стенда уже открыто — выведено на передний план (--stand)");
+                    return 0;
+                }
+
+                if (standOnly && !allowNewInstance && IsInstanceAlive(existingUrl + "api/status"))
+                {
+                    DetectorQALab.AppLogger.Init(logsDir);
+                    DetectorQALab.AppLogger.Info("Program", "Запуск нативного окна стенда (--stand) с подключением к " + existingUrl);
+                    Runtime = new GuiRuntimeContext
+                    {
+                        BaseUrl = existingUrl,
+                        ExePath = exePath,
+                        ExeDir = exeDir,
+                        AppRoot = appRoot,
+                        OwnsServer = false,
+                        StandOnly = true,
+                        ConfigDir = configDir,
+                        LogsDir = logsDir,
+                        Port = targetPort,
+                        ConfigStore = configStore
+                    };
+                    TryPopulateServerInfo(existingUrl, Runtime);
+                    InitVlcSafe();
+                    BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+                    Services.VlcEngine.DisposeShared();
+                    DetectorQALab.AppLogger.Info("Program", "Закрытие окна стенда (--stand)");
+                    return 0;
+                }
+
+                if (webMode && !standOnly && !allowNewInstance && IsInstanceAlive(existingUrl + "api/status"))
+                {
+                    bool compatible = !lanAccess || IsExistingServerLanCompatible(existingUrl, bindHost);
+                    if (compatible)
+                    {
+                        if (!noOpen) LaunchExternalBrowser(existingUrl);
+                        return 0;
+                    }
+                    if (preferredPort > 0)
+                    {
+                        return 1;
+                    }
+                }
+
+                if (!webMode && !standOnly && !allowNewInstance && !noOpen)
                 {
                     bool createdNew;
                     guiMutex = new Mutex(true, "Local\\ART_Spot_Gui_Window_v1", out createdNew);
@@ -180,7 +229,34 @@ namespace DetectorQALab.Gui
                         _exitEvent.Set();
                     };
 
-                    if (noOpen)
+                    if (webMode && !standOnly)
+                    {
+                        if (!noOpen)
+                        {
+                            LaunchExternalBrowser(server.BaseUrl);
+                        }
+                        Runtime = new GuiRuntimeContext
+                        {
+                            BaseUrl = server.BaseUrl,
+                            ExePath = exePath,
+                            ExeDir = exeDir,
+                            AppRoot = appRoot,
+                            OwnsServer = true,
+                            StandOnly = false,
+                            WebOnly = true,
+                            LanActive = server.LanActive,
+                            LanUrls = server.LanUrls ?? new List<string>(),
+                            ConfigDir = configDir,
+                            LogsDir = logsDir,
+                            Port = server.Port,
+                            Server = server,
+                            ConfigStore = configStore,
+                            MediaLibrary = mediaLibrary
+                        };
+
+                        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+                    }
+                    else if (noOpen)
                     {
                         _exitEvent.WaitOne();
                     }
@@ -198,6 +274,7 @@ namespace DetectorQALab.Gui
                             ExeDir = exeDir,
                             AppRoot = appRoot,
                             OwnsServer = true,
+                            StandOnly = standOnly,
                             LanActive = server.LanActive,
                             LanUrls = server.LanUrls ?? new List<string>(),
                             ConfigDir = configDir,
@@ -334,6 +411,37 @@ namespace DetectorQALab.Gui
             {
             }
             return exeDir;
+        }
+
+        private static bool IsExistingServerLanCompatible(string baseUrl, string bindHost)
+        {
+            try
+            {
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(baseUrl + "api/server/info");
+                req.Method = "GET";
+                req.Timeout = 1000;
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                {
+                    Dictionary<string, object> d = DetectorQALab.JsonUtil.AsDict(DetectorQALab.JsonUtil.DeserializeObj(sr.ReadToEnd()));
+                    if (d == null || !DetectorQALab.JsonUtil.GetBool(d, "lanActive", false)) return false;
+                    if (string.IsNullOrEmpty(bindHost)) return true;
+                    IList arr = DetectorQALab.JsonUtil.AsIList(d.ContainsKey("lanUrls") ? d["lanUrls"] : null);
+                    if (arr == null) return false;
+                    foreach (object o in arr)
+                    {
+                        if (o != null && Convert.ToString(o).IndexOf("://" + bindHost.Trim() + ":", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static bool IsInstanceAlive(string statusUrl)

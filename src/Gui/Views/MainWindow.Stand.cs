@@ -71,10 +71,26 @@ namespace DetectorQALab.Gui.Views
             ["europe"] = "Европа"
         };
 
+        private sealed class PresetCardRef
+        {
+            public string PresetId = "";
+            public Button Card = null!;
+            public Border IcoBadge = null!;
+            public Border CodePill = null!;
+            public TextBlock CodeTb = null!;
+        }
+
+        private static readonly IBrush PauseIconBrush = new SolidColorBrush(Color.Parse("#ECEEF3"));
+
+        private readonly Dictionary<string, PresetCardRef> _presetCards = new Dictionary<string, PresetCardRef>(StringComparer.OrdinalIgnoreCase);
+        private string _lastPresetsSignature = "";
+        private string _highlightedPresetId = "";
+
         private Bitmap? _previewBitmap;
         private string _previewKey = "";
         private string _lastConsoleKey = "";
         private string _lastLprKey = "";
+        private bool? _lastPauseIconState = null;
         private int _lastGridCols = 4;
         private bool _suppressLprSelectEvents = false;
         private bool _suppressTimingEvents = false;
@@ -174,8 +190,55 @@ namespace DetectorQALab.Gui.Views
             return Regex.Replace(label ?? "", @"\s*\(zen_[A-Za-z0-9_-]+\)\s*$", "", RegexOptions.IgnoreCase).Trim();
         }
 
+        private string ComputePresetsSignature()
+        {
+            int cCount = _lprCatalog.Countries?.Count ?? 0;
+            int pCount = _lprCatalog.Plates?.Count ?? 0;
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            sb.Append(_lastGridCols).Append('|').Append(cCount).Append('|').Append(pCount).Append('|');
+            foreach (DetectorPreset p in _presets)
+            {
+                PresetVariant? defVar = (p.Variants ?? new List<PresetVariant>()).FirstOrDefault(v => v.IsFavorite) ?? p.Variants?.FirstOrDefault();
+                sb.Append(p.Id).Append(':').Append(p.Category).Append(':').Append(p.Title).Append(':').Append(p.Code)
+                  .Append(':').Append(defVar?.Id).Append(':').Append(defVar?.Label).Append(':').Append(defVar?.ItemCount ?? 0).Append(';');
+            }
+            return sb.ToString();
+        }
+
+        private void UpdateActivePresetCardHighlight(string prevPresetId, string nextPresetId)
+        {
+            if (string.Equals(prevPresetId, nextPresetId, StringComparison.OrdinalIgnoreCase)) return;
+
+            if (!string.IsNullOrEmpty(prevPresetId) && _presetCards.TryGetValue(prevPresetId, out PresetCardRef? oldRef))
+            {
+                SetPresetCardVisual(oldRef, false);
+            }
+            if (!string.IsNullOrEmpty(nextPresetId) && _presetCards.TryGetValue(nextPresetId, out PresetCardRef? newRef))
+            {
+                SetPresetCardVisual(newRef, true);
+            }
+            _highlightedPresetId = nextPresetId ?? "";
+        }
+
+        private static void SetPresetCardVisual(PresetCardRef r, bool isActive)
+        {
+            r.Card.Classes.Set("active", isActive);
+            r.IcoBadge.Bind(Border.BackgroundProperty, Dyn(isActive ? "AccentBrush" : "ChipBrush"));
+            r.IcoBadge.Child = Icons.MakeRes(r.PresetId, 16, isActive ? "AccentFgBrush" : "DimBrush", false, 2.0);
+            r.CodePill.Bind(Border.BackgroundProperty, Dyn(isActive ? "BedHoverBrush" : "ChipBrush"));
+            r.CodeTb.Bind(TextBlock.ForegroundProperty, Dyn(isActive ? "TimeBrush" : "DimBrush"));
+        }
+
         private void RenderPresetsGrid()
         {
+            string sig = ComputePresetsSignature();
+            if (sig == _lastPresetsSignature && _presetCards.Count == _presets.Count && _presets.Count > 0)
+            {
+                UpdateActivePresetCardHighlight(_highlightedPresetId, _standState.ActivePresetId ?? "");
+                return;
+            }
+            _lastPresetsSignature = sig;
+            _presetCards.Clear();
             PresetsHost.Children.Clear();
             if (_presets.Count == 0)
             {
@@ -203,6 +266,7 @@ namespace DetectorQALab.Gui.Views
                 PresetsHost.Children.Add(div);
                 PresetsHost.Children.Add(MakePresetUniformGrid(extras));
             }
+            _highlightedPresetId = _standState.ActivePresetId ?? "";
         }
 
         private Control MakeSectionHeader(string iconKey, string title, int count, bool topMargin)
@@ -300,6 +364,15 @@ namespace DetectorQALab.Gui.Views
             ToolTip.SetTip(btn, string.IsNullOrEmpty(p.Description) ? (rawDefLabel + " · " + countBadge) : p.Description);
             string pid = p.Id;
             btn.Click += (_, __) => _ = LaunchPresetAsync(pid, "");
+
+            _presetCards[pid] = new PresetCardRef
+            {
+                PresetId = pid,
+                Card = btn,
+                IcoBadge = icoBadge,
+                CodePill = codePill,
+                CodeTb = codeTb
+            };
             return btn;
         }
 
@@ -365,15 +438,19 @@ namespace DetectorQALab.Gui.Views
             BtnStandStop.Classes.Set("active", isIdle);
             BtnStandPausePlay.IsEnabled = !isIdle;
             BtnStandPausePlay.Classes.Set("is-paused", isPaused);
-            if (isPaused)
+            if (_lastPauseIconState != isPaused)
             {
-                BtnStandPausePlay.Content = Icons.MakeRes("play", 17, "WarnFgBrush", true);
-                ToolTip.SetTip(BtnStandPausePlay, "Продолжить");
-            }
-            else
-            {
-                BtnStandPausePlay.Content = Icons.Make("pause", 17, Brushes.White, true);
-                ToolTip.SetTip(BtnStandPausePlay, "Пауза");
+                _lastPauseIconState = isPaused;
+                if (isPaused)
+                {
+                    BtnStandPausePlay.Content = Icons.MakeRes("play", 17, "WarnFgBrush", true);
+                    ToolTip.SetTip(BtnStandPausePlay, "Продолжить");
+                }
+                else
+                {
+                    BtnStandPausePlay.Content = Icons.Make("pause", 17, PauseIconBrush, true);
+                    ToolTip.SetTip(BtnStandPausePlay, "Пауза");
+                }
             }
 
             // Index text
@@ -417,7 +494,7 @@ namespace DetectorQALab.Gui.Views
 
             if (!string.Equals(prevPreset, st.ActivePresetId ?? "", StringComparison.OrdinalIgnoreCase))
             {
-                RenderPresetsGrid();
+                UpdateActivePresetCardHighlight(prevPreset, st.ActivePresetId ?? "");
             }
             RenderActivePresetConsole(st);
         }
@@ -476,13 +553,13 @@ namespace DetectorQALab.Gui.Views
                         if (File.Exists(path))
                         {
                             using FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                            bmp = new Bitmap(fs);
+                            bmp = Bitmap.DecodeToWidth(fs, 640);
                         }
                         else
                         {
                             byte[] bytes = await _api.DownloadBytesAsync(path).ConfigureAwait(false);
                             using MemoryStream ms = new MemoryStream(bytes);
-                            bmp = new Bitmap(ms);
+                            bmp = Bitmap.DecodeToWidth(ms, 640);
                         }
                     }
                     catch { }

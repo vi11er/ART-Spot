@@ -22,7 +22,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/styles.css?v=9" />
+  <link rel="stylesheet" href="/styles.css?v=12" />
 </head>
 <body>
 <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
@@ -117,7 +117,15 @@
             </div>
             <div class="form-row">
               <label class="form-label" for="camPass">Пароль</label>
-              <input id="camPass" class="input" type="password" placeholder="Пароль" />
+              <div class="pass-input-wrap">
+                <input id="camPass" class="input" type="password" placeholder="Пароль" />
+                <button id="btnToggleCamPass" type="button" class="pass-eye-btn" aria-label="Показать пароль" aria-pressed="false" title="Показать пароль">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -956,6 +964,6 @@
 
 <div id="toastWrap" class="toast-wrap"></div>
 
-<script src="/app.js?v=11"></script>
+<script src="/app.js?v=13"></script>
 </body>
 </html>

@@ -35,6 +35,8 @@ namespace DetectorQALab.Gui.Views
         private string _lprAnimMode = "approach";
         private WindowState _prevWindowState = WindowState.Normal;
         private bool _isDisposed = false;
+        private bool _ownsApi = false;
+        private System.Threading.CancellationTokenSource? _standaloneCts;
 
         public StandWindow(ApiClient api)
         {
@@ -73,8 +75,37 @@ namespace DetectorQALab.Gui.Views
                 UpdateLprPlateConstraints();
                 ShowHudTemporarily();
                 if (_lastState != null) ApplyState(_lastState);
+                if (_ownsApi) StartStandaloneSync();
             };
             Closed += (_, __) => Cleanup();
+        }
+
+        public void EnableStandaloneMode()
+        {
+            _ownsApi = true;
+            _standaloneCts = new System.Threading.CancellationTokenSource();
+        }
+
+        private void StartStandaloneSync()
+        {
+            if (_standaloneCts == null) return;
+            _api.StandStateReceived += ss => Dispatcher.UIThread.Post(() => ApplyState(ss));
+            _api.StartSse(_standaloneCts.Token);
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    StandEnvelope env = await _api.GetStandStateAsync().ConfigureAwait(false);
+                    if (env?.State != null && !_isDisposed)
+                    {
+                        Dispatcher.UIThread.Post(() => ApplyState(env.State));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    try { DetectorQALab.AppLogger.Warn("StandWindow", "Не удалось загрузить состояние стенда: " + ex.Message); } catch { }
+                }
+            });
         }
 
         private void UpdateLprPlateConstraints()
@@ -449,6 +480,16 @@ namespace DetectorQALab.Gui.Views
             _stageBitmap = null;
             _lprBitmap?.Dispose();
             _lprBitmap = null;
+            if (_standaloneCts != null)
+            {
+                try { _standaloneCts.Cancel(); } catch { }
+                try { _standaloneCts.Dispose(); } catch { }
+                _standaloneCts = null;
+            }
+            if (_ownsApi)
+            {
+                try { _api.Dispose(); } catch { }
+            }
         }
     }
 }

@@ -9,7 +9,7 @@
 ![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?style=flat-square&logo=windows)
 ![Stack](https://img.shields.io/badge/.NET%208-Avalonia%20UI%2011-724BCB?style=flat-square)
 ![Media](https://img.shields.io/badge/Video-LibVLC%20(built--in)-F08200?style=flat-square)
-![Release](https://img.shields.io/badge/Release-v3.0.0-2EA043?style=flat-square)
+![Release](https://img.shields.io/badge/Release-v3.1.0-2EA043?style=flat-square)
 
 Единый C#-бэкенд и **три одновременных интерфейса**: нативный **GUI**, браузерный **WEB UI** (с LAN-доступом для команды) и консольный **TUI**.<br/>
 Python, Node.js и WebView2 не требуются.
@@ -21,7 +21,7 @@ Python, Node.js и WebView2 не требуются.
 ## Быстрая установка
 
 ### Готовый установщик (рекомендуется)
-Скачайте **`ART_Spot_Setup.exe`** из раздела [**Releases → v3.0.0**](https://github.com/vi11er/ART-Spot/releases/tag/v3.0.0).
+Скачайте **`ART_Spot_Setup.exe`** из раздела [**Releases → v3.1.0**](https://github.com/vi11er/ART-Spot/releases/tag/v3.1.0).
 
 Установщик ставит приложение в профиль пользователя **без прав администратора** и создаёт ярлыки запуска (`ART Spot`, `ART Spot — TUI`, `ART Spot — WEB`). Все видео, фото, звуки, `.NET 8 runtime` и `LibVLC` уже встроены.
 
@@ -44,10 +44,10 @@ Python, Node.js и WebView2 не требуются.
 | Режим | Ярлык / Команда | Описание |
 | :--- | :--- | :--- |
 | **GUI** | `ART Spot.lnk` / `.\bin\DetectorQALab.exe` | Нативное окно на **Avalonia UI 11 + Skia + LibVLC** (Тёмная/Светлая тема, сезонный новогодний режим, системный трей, окно стенда) |
-| **WEB UI** | `ART Spot — WEB.lnk` / `.\bin\DetectorQALab.Tui.exe --web --lan` | Локальный HTTP/SSE-сервер для доступа из браузера и по локальной сети с изолированными сессиями, загрузкой `.pcapng` и скачиванием пруфов ZIP-архивом |
+| **WEB UI** | `ART Spot — WEB.lnk` / `.\bin\DetectorQALab.exe --web --lan` | Тихий локальный HTTP/SSE-сервер в системном трее (без окна терминала) для доступа из браузера и по локальной сети; консольный вариант: `DetectorQALab.Tui.exe --web --lan` |
 | **TUI** | `ART Spot — TUI.lnk` / `.\bin\DetectorQALab.Tui.exe --tui` | Консольный 4-вкладочный клиент (удобен по SSH или рядом с терминалом) |
 
-Все интерфейсы используют один HTTP/SSE-сервер (`http://127.0.0.1:18760`). Если сервер уже запущен, остальные клиенты подключаются к нему без дублирования процессов.
+Все интерфейсы используют один HTTP/SSE-сервер (`http://127.0.0.1:8888`). Если сервер уже запущен, остальные клиенты подключаются к нему без дублирования процессов.
 
 ---
 
@@ -90,15 +90,18 @@ Python, Node.js и WebView2 не требуются.
 
 ```powershell
 .\bin\DetectorQALab.exe                         # Нативный GUI
+.\bin\DetectorQALab.exe --stand                 # Открыть только нативное окно стенда
 .\bin\DetectorQALab.exe --browser               # Открыть WEB UI в браузере
 .\bin\DetectorQALab.Tui.exe --tui               # Консольный TUI
-.\bin\DetectorQALab.Tui.exe --web --lan         # WEB-сервер с доступом по сети (без админ-прав)
+.\bin\DetectorQALab.Tui.exe --stand             # Открыть окно стенда (или /stand в браузере)
+.\bin\DetectorQALab.exe --web --lan             # Тихий WEB-сервер в трее (без консоли)
+.\bin\DetectorQALab.Tui.exe --web --lan         # Консольный WEB-сервер с живыми логами
 .\bin\DetectorQALab.Tui.exe --web --lan --host <IP>
 .\bin\DetectorQALab.Tui.exe --web --no-open     # WEB-сервер без автооткрытия браузера
 .\bin\DetectorQALab.Tui.exe --status            # Краткий статус сервера (код 0 / 1)
 ```
 
-Дополнительно поддерживаются `--port <номер>` (по умолчанию первый свободный из `18760..18799`) и `--new` (принудительный отдельный экземпляр).
+Дополнительно поддерживаются `--port <номер>` (по умолчанию первый свободный из `8888..8927`) и `--new` (принудительный отдельный экземпляр).
 
 ---
 

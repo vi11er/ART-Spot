@@ -48,7 +48,7 @@ namespace DetectorQALab.Gui.Services
         public ApiClient(string baseUrl)
         {
             BaseUrl = string.IsNullOrEmpty(baseUrl)
-                ? "http://127.0.0.1:18760/"
+                ? ("http://127.0.0.1:" + DetectorQALab.LocalServer.DefaultPort + "/")
                 : (baseUrl.EndsWith("/") ? baseUrl : baseUrl + "/");
 
             _http = new HttpClient

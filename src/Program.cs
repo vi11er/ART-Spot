@@ -29,6 +29,7 @@ namespace DetectorQALab
             bool tuiMode = false;
             bool webMode = false;
             bool statusOnly = false;
+            bool standOnly = false;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -44,6 +45,7 @@ namespace DetectorQALab
                 else if (a == "--tui") tuiMode = true;
                 else if (a == "--web" || a == "--server") webMode = true;
                 else if (a == "--status") statusOnly = true;
+                else if (a == "--stand") standOnly = true;
                 else if (a == "--port" && i + 1 < args.Length)
                 {
                     int p;
@@ -55,7 +57,7 @@ namespace DetectorQALab
             string appRoot = ResolveAppRoot(exeDir);
             string uiDir = Path.Combine(appRoot, "ui");
             string bundledMediaDir = Path.Combine(appRoot, "media");
-            int targetPort = preferredPort > 0 ? preferredPort : 18760;
+            int targetPort = preferredPort > 0 ? preferredPort : LocalServer.DefaultPort;
             string existingUrl = "http://127.0.0.1:" + targetPort + "/";
 
             if (!webMode && !tuiMode) tuiMode = true;
@@ -73,9 +75,55 @@ namespace DetectorQALab
                 }
             }
 
-            if (tuiMode && !statusOnly && !allowNewInstance && IsInstanceAlive(existingUrl + "api/status"))
+            if (standOnly)
             {
-                TuiShell.Run(existingUrl, false);
+                bool alive = !allowNewInstance && IsInstanceAlive(existingUrl + "api/status");
+                string guiExe = Path.Combine(exeDir, "DetectorQALab.exe");
+                if (alive)
+                {
+                    string standMsg;
+                    TuiShell.OpenStandWindow(exeDir, existingUrl, preferredPort > 0 ? preferredPort : targetPort, out standMsg);
+                    Console.WriteLine(standMsg);
+                    return 0;
+                }
+                if (File.Exists(guiExe))
+                {
+                    StringBuilder sb = new StringBuilder("--stand");
+                    if (preferredPort > 0) sb.Append(" --port ").Append(preferredPort);
+                    if (allowNewInstance) sb.Append(" --new");
+                    if (lanAccess && !string.IsNullOrEmpty(bindHost))
+                    {
+                        sb.Append(" --host ");
+                        if (bindHost.IndexOf(' ') >= 0) sb.Append('"').Append(bindHost).Append('"');
+                        else sb.Append(bindHost);
+                    }
+                    else if (lanAccess)
+                    {
+                        sb.Append(" --lan");
+                    }
+                    try
+                    {
+                        System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo(guiExe, sb.ToString());
+                        psi.UseShellExecute = true;
+                        psi.WorkingDirectory = exeDir;
+                        System.Diagnostics.Process.Start(psi);
+                        Console.WriteLine("Открыто нативное окно стенда (DetectorQALab.exe " + sb.ToString() + ").");
+                        return 0;
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("Не удалось запустить DetectorQALab.exe: " + ex.Message + ". Запускаю браузерный стенд...");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("DetectorQALab.exe не найден в " + exeDir + " — запускаю локальный сервер и стенд в браузере...");
+                }
+            }
+
+            if (tuiMode && !statusOnly && !standOnly && !allowNewInstance && IsInstanceAlive(existingUrl + "api/status"))
+            {
+                TuiShell.Run(existingUrl, false, exeDir);
                 return 0;
             }
 
@@ -139,11 +187,34 @@ namespace DetectorQALab
                 {
                     srv.Start(preferredPort, lanAccess, bindHost);
                     AppLogger.Info("LocalServer", "Сервер запущен на " + srv.BaseUrl + (srv.LanActive ? " (LAN)" : ""));
+                    if (standOnly)
+                    {
+                        string standUrl = srv.BaseUrl + "stand";
+                        try
+                        {
+                            System.Diagnostics.ProcessStartInfo bPsi = new System.Diagnostics.ProcessStartInfo(standUrl);
+                            bPsi.UseShellExecute = true;
+                            System.Diagnostics.Process.Start(bPsi);
+                        }
+                        catch { }
+                        Console.WriteLine("Локальный сервер запущен на " + srv.BaseUrl);
+                        Console.WriteLine("Стенд открыт в браузере: " + standUrl);
+                        Console.WriteLine("Нажмите Ctrl+C для завершения.");
+                        System.Threading.ManualResetEvent stopEv = new System.Threading.ManualResetEvent(false);
+                        Console.CancelKeyPress += delegate(object sender, ConsoleCancelEventArgs e)
+                        {
+                            e.Cancel = true;
+                            stopEv.Set();
+                        };
+                        stopEv.WaitOne();
+                        AppLogger.Info("Program", "Завершение работы ART Spot (browser stand fallback)");
+                        return 0;
+                    }
                     if (statusOnly)
                     {
                         return TuiShell.PrintStatusSnapshot(srv.BaseUrl, true);
                     }
-                    TuiShell.Run(srv.BaseUrl, true);
+                    TuiShell.Run(srv.BaseUrl, true, exeDir);
                     AppLogger.Info("Program", "Завершение работы ART Spot TUI");
                 }
                 return 0;

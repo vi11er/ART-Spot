@@ -2241,8 +2241,8 @@ namespace DetectorQALab
             Dictionary<string, object> aiSnap = new Dictionary<string, object>();
             aiSnap["PlateInfo"] = new object[] { plate };
 
-            string[] demoSubs = new string[] { "lcd", "intrusion", "region_entrance", "region_exiting", "sod", "pd_vd" };
-            string[] demoRules = new string[] { "1", "2", "1", "1", "1", "1" };
+            string[] demoSubs = new string[] { "pid", "lcd", "sod", "intrusion", "region_entrance", "region_exiting", "pd_vd" };
+            string[] demoRules = new string[] { "1", "1", "1", "2", "1", "1", "1" };
             List<object> chAlarms = new List<object>();
             for (int i = 0; i < demoSubs.Length; i++)
             {

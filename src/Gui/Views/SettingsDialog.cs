@@ -264,14 +264,14 @@ namespace DetectorQALab.Gui.Views
                 CornerRadius = new CornerRadius(6),
                 ClipToBounds = true,
                 BorderThickness = new Thickness(1),
-                BorderBrush = new SolidColorBrush(darkPreview ? Color.Parse("#39393F") : Color.Parse("#DBDCE5")),
-                Background = new SolidColorBrush(darkPreview ? Color.Parse("#19191E") : Color.Parse("#EFF0F4"))
+                BorderBrush = new SolidColorBrush(darkPreview ? Color.Parse("#39393F") : Color.Parse("#BCBEC6")),
+                Background = new SolidColorBrush(darkPreview ? Color.Parse("#19191E") : Color.Parse("#D5D6DA"))
             };
             Grid pg = new Grid { RowDefinitions = new RowDefinitions("8,*") };
-            Border bar = new Border { Background = new SolidColorBrush(darkPreview ? Color.Parse("#212127") : Color.Parse("#FFFFFF")) };
+            Border bar = new Border { Background = new SolidColorBrush(darkPreview ? Color.Parse("#212127") : Color.Parse("#E1E2E6")) };
             Grid pBody = new Grid { ColumnDefinitions = new ColumnDefinitions("*,14"), Margin = new Thickness(4) };
-            Border pCard = new Border { CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 3, 0), Background = new SolidColorBrush(darkPreview ? Color.Parse("#2B2B33") : Color.Parse("#FFFFFF")) };
-            Border pAcc = new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(darkPreview ? Color.Parse("#9686C4") : Color.Parse("#724BCB")) };
+            Border pCard = new Border { CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 3, 0), Background = new SolidColorBrush(darkPreview ? Color.Parse("#2B2B33") : Color.Parse("#E1E2E6")) };
+            Border pAcc = new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(darkPreview ? Color.Parse("#9686C4") : Color.Parse("#674DB6")) };
             Grid.SetColumn(pAcc, 1);
             pBody.Children.Add(pCard);
             pBody.Children.Add(pAcc);
