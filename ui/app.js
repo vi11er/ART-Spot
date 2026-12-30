@@ -259,10 +259,6 @@
     document.documentElement.setAttribute("data-theme", t);
     try { localStorage.setItem("dqalab_theme_v2", t); } catch (_) {}
     syncThemeOptButtons(t);
-    const quickBtn = $("btnQuickTheme");
-    if (quickBtn) {
-      quickBtn.setAttribute("data-tip", t === "dark" ? "Светлая тема" : "Тёмная тема");
-    }
     fetch("/api/ui/theme", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -275,12 +271,6 @@
       syncThemeOptButtons(settingsDraftTheme);
     });
   });
-  if ($("btnQuickTheme")) {
-    $("btnQuickTheme").addEventListener("click", () => {
-      const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-      applyTheme(cur === "dark" ? "light" : "dark");
-    });
-  }
   applyTheme(document.documentElement.getAttribute("data-theme") || "dark");
 
   // ==================== OPTIONAL NEW YEAR MODE (SNOW & WINTER LOGO) ====================
@@ -356,6 +346,202 @@
     return m === 11 || m === 0;
   }
 
+  function getWinterSeasonId() {
+    const now = new Date();
+    const m = now.getMonth();
+    if (m === 11) return now.getFullYear() + "-12";
+    if (m === 0) return (now.getFullYear() - 1) + "-12";
+    return "";
+  }
+
+  let _lastWinterSeasonId = "";
+  let _winterIntroPlayed = false;
+  let _winterFlying = false;
+
+  function triggerWinterIntroGlow() {
+    const btn = $("btnQuickWinter");
+    if (!btn) return;
+    btn.classList.remove("winter-intro");
+    void btn.offsetWidth;
+    btn.classList.add("winter-intro");
+    setTimeout(() => btn.classList.remove("winter-intro"), 1850);
+  }
+
+  function flySnowflakeToSettings(fromRect, toRect) {
+    if (!fromRect || !toRect || !fromRect.width || !toRect.width) return;
+    const p0x = fromRect.left + fromRect.width / 2;
+    const p0y = fromRect.top + fromRect.height / 2;
+    const p3x = toRect.left + toRect.width / 2;
+    const p3y = toRect.top + toRect.height / 2;
+    const p1x = p0x + 10;
+    const p1y = Math.max(14, p0y - 30);
+    const p2x = p3x + 4;
+    const p2y = Math.max(14, p3y - 32);
+
+    const el = document.createElement("div");
+    el.className = "flying-snowflake-badge";
+    el.style.left = (p0x - 16) + "px";
+    el.style.top = (p0y - 16) + "px";
+    el.innerHTML =
+      '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      '<line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line>' +
+      '<path d="M20 16l-4-4 4-4"></path><path d="M4 8l4 4-4 4"></path>' +
+      '<path d="M16 4l-4 4-4-4"></path><path d="M8 20l4-4 4 4"></path></svg>';
+    document.body.appendChild(el);
+
+    const frames = [];
+    const steps = 12;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const t = u < 0.5 ? (2 * u * u) : (1 - Math.pow(-2 * u + 2, 2) / 2);
+      const inv = 1 - t;
+      const x = inv * inv * inv * p0x + 3 * inv * inv * t * p1x + 3 * inv * t * t * p2x + t * t * t * p3x;
+      const y = inv * inv * inv * p0y + 3 * inv * inv * t * p1y + 3 * inv * t * t * p2y + t * t * t * p3y;
+      const scale = t < 0.28 ? (1.08 + 0.16 * (t / 0.28)) : (1.24 - 0.90 * ((t - 0.28) / 0.72));
+      const deg = 220 * t;
+      const opacity = t < 0.76 ? 1 : Math.max(0, 1 - (t - 0.76) / 0.24);
+      frames.push({
+        transform: "translate(" + (x - p0x).toFixed(1) + "px, " + (y - p0y).toFixed(1) + "px) scale(" + scale.toFixed(2) + ") rotate(" + deg.toFixed(0) + "deg)",
+        opacity: opacity
+      });
+    }
+
+    if (el.animate) {
+      const anim = el.animate(frames, { duration: 560, easing: "linear", fill: "forwards" });
+      anim.onfinish = () => el.remove();
+    } else {
+      setTimeout(() => el.remove(), 580);
+    }
+
+    setTimeout(() => {
+      const gear = $("btnSettings");
+      if (!gear) return;
+      gear.classList.remove("settings-absorb");
+      void gear.offsetWidth;
+      gear.classList.add("settings-absorb");
+      setTimeout(() => gear.classList.remove("settings-absorb"), 520);
+    }, 460);
+  }
+
+  function acceptWinterWithFlight() {
+    const wrap = $("winterBtnWrap");
+    const btn = $("btnQuickWinter");
+    const gear = $("btnSettings");
+    const fromRect = (btn && wrap && wrap.style.display !== "none") ? btn.getBoundingClientRect() : null;
+    const toRect = gear ? gear.getBoundingClientRect() : null;
+
+    const canFly = !!(fromRect && toRect && fromRect.width && toRect.width);
+    if (canFly && wrap) {
+      _winterFlying = true;
+      wrap.style.visibility = "hidden";
+      wrap.style.pointerEvents = "none";
+    }
+
+    setWinterHintOpen(false);
+    markWinterHintSeen(true);
+    applyNewYearMode(true);
+    if (!state.isRemoteClient) {
+      api("/api/ui/prefs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newYearMode: true, snowHintSeenSeason: getWinterSeasonId() })
+      }).catch(() => {});
+    }
+    if (canFly) {
+      flySnowflakeToSettings(fromRect, toRect);
+      setTimeout(() => {
+        _winterFlying = false;
+        if (wrap) {
+          wrap.style.visibility = "";
+          wrap.style.pointerEvents = "";
+        }
+        syncWinterButton();
+      }, 860);
+    } else {
+      syncWinterButton();
+    }
+  }
+
+  function isWinterHintUnseen() {
+    const sid = getWinterSeasonId();
+    if (!sid) return false;
+    let ls = "";
+    try { ls = localStorage.getItem("dqalab_snow_hint_season") || ""; } catch (_) {}
+    if (ls.toLowerCase() === sid.toLowerCase()) return false;
+    const cfgSeen = (state && state.config && state.config.SnowHintSeenSeason) ? String(state.config.SnowHintSeenSeason) : "";
+    if (!state.isRemoteClient && cfgSeen.toLowerCase() === sid.toLowerCase()) return false;
+    return true;
+  }
+
+  function markWinterHintSeen(persistApi) {
+    const sid = getWinterSeasonId();
+    if (!sid) return;
+    try { localStorage.setItem("dqalab_snow_hint_season", sid); } catch (_) {}
+    if (state && state.config) state.config.SnowHintSeenSeason = sid;
+    if (persistApi && !state.isRemoteClient) {
+      api("/api/ui/prefs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ snowHintSeenSeason: sid })
+      }).catch(() => {});
+    }
+  }
+
+  function setWinterHintOpen(open) {
+    const pop = $("winterHintPopover");
+    if (!pop) return;
+    if (open && $("camPopover")) $("camPopover").classList.remove("open");
+    pop.classList.toggle("open", !!open);
+  }
+
+  function syncWinterButton() {
+    if (_winterFlying) return;
+    const wrap = $("winterBtnWrap");
+    const btn = $("btnQuickWinter");
+    const dot = $("winterNewDot");
+    if (!wrap || !btn) return;
+    const isOn = document.documentElement.getAttribute("data-newyear") === "1";
+    const showBannerIcon = isWinterSeason() && !isOn && isWinterHintUnseen();
+    wrap.style.display = showBannerIcon ? "" : "none";
+    btn.classList.toggle("winter-on", false);
+    btn.classList.toggle("winter-new", showBannerIcon);
+    if (dot) dot.style.display = showBannerIcon ? "" : "none";
+    if (!showBannerIcon) {
+      setWinterHintOpen(false);
+      return;
+    }
+    btn.setAttribute("data-tip", "Открылась снежная тема (декабрь – январь)");
+  }
+
+  function dismissWinterHint(markSeen) {
+    setWinterHintOpen(false);
+    if (markSeen) markWinterHintSeen(true);
+    syncWinterButton();
+  }
+
+  function checkSeasonRollover(showPromptIfUnseen) {
+    const cur = getWinterSeasonId();
+    const changed = cur !== _lastWinterSeasonId;
+    _lastWinterSeasonId = cur;
+    if (!cur) {
+      _winterIntroPlayed = false;
+      if (document.documentElement.getAttribute("data-newyear") === "1") {
+        applyNewYearMode(false);
+      }
+      syncWinterButton();
+      return;
+    }
+    syncWinterButton();
+    const isOn = document.documentElement.getAttribute("data-newyear") === "1";
+    if ((showPromptIfUnseen || changed) && !isOn && isWinterHintUnseen()) {
+      setWinterHintOpen(true);
+      if (changed || !_winterIntroPlayed) {
+        _winterIntroPlayed = true;
+        triggerWinterIntroGlow();
+      }
+    }
+  }
+
   function applyNewYearMode(enabled) {
     const allowed = isWinterSeason();
     const on = allowed && !!enabled;
@@ -372,11 +558,49 @@
       img.src = on ? "/logo_winter.png?v=2" : "/logo.png?v=3";
     });
     if ($("chkNewYearMode")) $("chkNewYearMode").checked = on;
-    if (on) startSnow(); else stopSnow();
+    if (on) {
+      setWinterHintOpen(false);
+      startSnow();
+    } else {
+      stopSnow();
+    }
+    syncWinterButton();
   }
+
+  if ($("btnQuickWinter")) {
+    $("btnQuickWinter").addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!isWinterSeason()) return;
+      const pop = $("winterHintPopover");
+      if (pop && !pop.classList.contains("open")) {
+        setWinterHintOpen(true);
+      } else {
+        acceptWinterWithFlight();
+      }
+    });
+  }
+  if ($("btnWinterHintEnable")) {
+    $("btnWinterHintEnable").addEventListener("click", () => acceptWinterWithFlight());
+  }
+  if ($("btnWinterHintLater")) $("btnWinterHintLater").addEventListener("click", () => dismissWinterHint(true));
+  if ($("btnWinterHintClose")) $("btnWinterHintClose").addEventListener("click", () => dismissWinterHint(true));
+  document.addEventListener("click", (e) => {
+    const pop = $("winterHintPopover");
+    const wrap = $("winterBtnWrap");
+    if (pop && pop.classList.contains("open") && wrap && !wrap.contains(e.target)) {
+      dismissWinterHint(true);
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    const pop = $("winterHintPopover");
+    if (e.key === "Escape" && pop && pop.classList.contains("open")) {
+      dismissWinterHint(true);
+    }
+  });
 
   window.addEventListener("resize", resizeSnowCanvas);
   applyNewYearMode(document.documentElement.getAttribute("data-newyear") === "1");
+  setInterval(() => { if (!document.hidden) checkSeasonRollover(false); }, 60000);
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1679,6 +1903,7 @@
         })
       });
       state.config = res.config;
+      if (nextNY) markWinterHintSeen(true);
       applyTheme(nextTheme);
       applyNewYearMode(nextNY);
       closeModal("modalSettings");
@@ -2738,6 +2963,15 @@
 
     state.config = cfgRes.config;
     state.configPath = cfgRes.configPath;
+    if (!state.isRemoteClient && state.config) {
+      if (state.config.SnowHintSeenSeason) {
+        try { localStorage.setItem("dqalab_snow_hint_season", state.config.SnowHintSeenSeason); } catch (_) {}
+      }
+      if (typeof state.config.NewYearMode === "boolean") {
+        applyNewYearMode(state.config.NewYearMode);
+      }
+    }
+    checkSeasonRollover(true);
     renderCameraProfiles();
     applyStatus(stRes);
 

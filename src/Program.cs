@@ -30,11 +30,13 @@ namespace DetectorQALab
             bool webMode = false;
             bool statusOnly = false;
             bool standOnly = false;
+            bool showHelp = false;
 
             for (int i = 0; i < args.Length; i++)
             {
                 string a = args[i];
-                if (a == "--no-open") noOpen = true;
+                if (a == "--help" || a == "-h" || a == "/?") showHelp = true;
+                else if (a == "--no-open") noOpen = true;
                 else if (a == "--lan") lanAccess = true;
                 else if (a == "--host" && i + 1 < args.Length)
                 {
@@ -51,6 +53,23 @@ namespace DetectorQALab
                     int p;
                     if (int.TryParse(args[++i], out p)) preferredPort = p;
                 }
+            }
+
+            if (showHelp)
+            {
+                Console.WriteLine("ART Spot — CLI / TUI / WEB-сервер");
+                Console.WriteLine("Использование: DetectorQALab.Tui.exe [параметры]");
+                Console.WriteLine("  --tui             Запустить интерактивный консольный TUI (по умолчанию)");
+                Console.WriteLine("  --web             Запустить консольный HTTP/SSE WEB-сервер с живыми логами");
+                Console.WriteLine("  --lan             Разрешить доступ по локальной сети (LAN)");
+                Console.WriteLine("  --host <IP>       Привязать LAN-прокси к конкретному IP");
+                Console.WriteLine("  --stand           Открыть нативное окно стенда (или /stand в браузере)");
+                Console.WriteLine("  --status          Вывести краткий статус сервера и выйти (код 0 / 1)");
+                Console.WriteLine("  --port <номер>    Порт сервера (по умолчанию свободный из 8888..8927)");
+                Console.WriteLine("  --no-open         Не открывать браузер при запуске --web");
+                Console.WriteLine("  --new             Запустить отдельный экземпляр сервера");
+                Console.WriteLine("  --help, -h        Показать эту справку");
+                return 0;
             }
 
             string exeDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);

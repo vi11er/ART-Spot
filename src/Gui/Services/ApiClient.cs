@@ -162,12 +162,13 @@ namespace DetectorQALab.Gui.Services
             return new AppConfig();
         }
 
-        public Task SaveUiPrefsAsync(string? theme = null, bool? newYearMode = null, bool? autoOpenStand = null)
+        public Task SaveUiPrefsAsync(string? theme = null, bool? newYearMode = null, bool? autoOpenStand = null, string? snowHintSeenSeason = null)
         {
             Dictionary<string, object> p = new Dictionary<string, object>();
             if (theme != null) p["theme"] = theme;
             if (newYearMode.HasValue) p["newYearMode"] = newYearMode.Value;
             if (autoOpenStand.HasValue) p["autoOpenStand"] = autoOpenStand.Value;
+            if (snowHintSeenSeason != null) p["snowHintSeenSeason"] = snowHintSeenSeason;
             return PostJsonRawAsync("api/ui/prefs", p);
         }
 

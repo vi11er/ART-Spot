@@ -868,13 +868,22 @@ namespace DetectorQALab
                     string theme = body.ContainsKey("theme") ? JsonUtil.GetString(body, "theme", null) : null;
                     bool? newYearMode = body.ContainsKey("newYearMode") ? (bool?)JsonUtil.GetBool(body, "newYearMode", false) : null;
                     bool? autoOpenStand = body.ContainsKey("autoOpenStand") ? (bool?)JsonUtil.GetBool(body, "autoOpenStand", true) : null;
+                    string snowHintSeenSeason = body.ContainsKey("snowHintSeenSeason") ? JsonUtil.GetString(body, "snowHintSeenSeason", "") : null;
 
                     if (!isRemote)
                     {
                         _configStore.UpdateSettings(pollMs, subMode, proofsDir, slideSec, gapSec, lastCam);
-                        if (theme != null || newYearMode.HasValue || autoOpenStand.HasValue)
+                        if (theme != null || newYearMode.HasValue || autoOpenStand.HasValue || snowHintSeenSeason != null)
                         {
-                            _configStore.UpdateUiPrefs(theme, newYearMode, autoOpenStand);
+                            _configStore.UpdateUiPrefs(theme, newYearMode, autoOpenStand, snowHintSeenSeason);
+                        }
+                        if (theme != null)
+                        {
+                            Action<string> cb = OnThemeChanged;
+                            if (cb != null)
+                            {
+                                try { cb(theme); } catch { }
+                            }
                         }
                     }
                     lock (sess.StandLock)
@@ -1195,9 +1204,10 @@ namespace DetectorQALab
                     string theme = body.ContainsKey("theme") ? JsonUtil.GetString(body, "theme", null) : null;
                     bool? newYearMode = body.ContainsKey("newYearMode") ? (bool?)JsonUtil.GetBool(body, "newYearMode", false) : null;
                     bool? autoOpenStand = body.ContainsKey("autoOpenStand") ? (bool?)JsonUtil.GetBool(body, "autoOpenStand", true) : null;
+                    string snowHintSeenSeason = body.ContainsKey("snowHintSeenSeason") ? JsonUtil.GetString(body, "snowHintSeenSeason", "") : null;
                     if (!isRemote)
                     {
-                        _configStore.UpdateUiPrefs(theme, newYearMode, autoOpenStand);
+                        _configStore.UpdateUiPrefs(theme, newYearMode, autoOpenStand, snowHintSeenSeason);
                         if (theme != null)
                         {
                             Action<string> cb = OnThemeChanged;
@@ -1263,7 +1273,7 @@ namespace DetectorQALab
                     }
                     Dictionary<string, object> res = sess.CheckSuite.ImportPcapFiles(paths);
                     bool pcapOk = res.ContainsKey("ok") && Convert.ToBoolean(res["ok"]);
-                    int pcapCount = res.ContainsKey("count") ? Convert.ToInt32(res["count"]) : 0;
+                    int pcapCount = res.ContainsKey("eventsAdded") ? Convert.ToInt32(res["eventsAdded"]) : (res.ContainsKey("count") ? Convert.ToInt32(res["count"]) : 0);
                     if (pcapOk)
                     {
                         AppLogger.Info("PcapImport", "[" + sess.Id + "] Импорт .pcapng (" + paths.Count + " файл.): извлечено событий " + pcapCount);
@@ -1469,6 +1479,10 @@ namespace DetectorQALab
 
                 WriteJson(resp, 404, new Dictionary<string, object> { { "error", "Not found" } });
             }
+            catch (HttpListenerException)
+            {
+                // Client disconnected mid-request/response
+            }
             catch (Exception ex)
             {
                 AppLogger.Error("LocalServer", "Ошибка HTTP-запроса " + path + ": " + ex.Message);
@@ -1519,6 +1533,13 @@ namespace DetectorQALab
             string rawName = req.QueryString["name"] ?? "capture.pcapng";
             try { rawName = Uri.UnescapeDataString(rawName); } catch { }
             string safeName = Path.GetFileName(rawName);
+            if (!string.IsNullOrEmpty(safeName))
+            {
+                foreach (char bad in Path.GetInvalidFileNameChars())
+                {
+                    safeName = safeName.Replace(bad, '_');
+                }
+            }
             if (string.IsNullOrEmpty(safeName)) safeName = "capture.pcapng";
             string ext = Path.GetExtension(safeName).ToLowerInvariant();
             if (ext != ".pcapng" && ext != ".pcap")
@@ -1652,18 +1673,28 @@ namespace DetectorQALab
             resp.ContentType = "application/octet-stream";
             resp.AddHeader("Content-Disposition", "attachment; filename=\"ART_Spot_Setup.exe\"");
             resp.ContentLength64 = fi.Length;
-            using (FileStream fs = new FileStream(setupPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            bool completed = false;
+            try
             {
-                byte[] buf = new byte[65536];
-                while (true)
+                using (FileStream fs = new FileStream(setupPath, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    int n = fs.Read(buf, 0, buf.Length);
-                    if (n <= 0) break;
-                    resp.OutputStream.Write(buf, 0, n);
+                    byte[] buf = new byte[65536];
+                    while (true)
+                    {
+                        int n = fs.Read(buf, 0, buf.Length);
+                        if (n <= 0) break;
+                        resp.OutputStream.Write(buf, 0, n);
+                    }
                 }
+                completed = true;
             }
-            resp.OutputStream.Close();
-            AppLogger.Info("Setup", "Скачан установщик ART_Spot_Setup.exe (" + fi.Length + " байт)");
+            catch (HttpListenerException) { }
+            catch (IOException) { }
+            try { resp.OutputStream.Close(); } catch { }
+            if (completed)
+            {
+                AppLogger.Info("Setup", "Скачан установщик ART_Spot_Setup.exe (" + fi.Length + " байт)");
+            }
         }
 
         private static void SendFolderAsZip(HttpListenerResponse resp, string tempRoot, string proofDir)
@@ -1681,8 +1712,13 @@ namespace DetectorQALab
             resp.AddHeader("Content-Disposition", "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + Uri.EscapeDataString(zipName));
             resp.AddHeader("X-Proof-Filename", asciiName);
             resp.ContentLength64 = zipBytes.Length;
-            resp.OutputStream.Write(zipBytes, 0, zipBytes.Length);
-            resp.OutputStream.Close();
+            try
+            {
+                resp.OutputStream.Write(zipBytes, 0, zipBytes.Length);
+            }
+            catch (HttpListenerException) { }
+            catch (IOException) { }
+            try { resp.OutputStream.Close(); } catch { }
         }
 
         private static string ToAsciiFileName(string name)

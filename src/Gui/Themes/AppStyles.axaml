@@ -223,6 +223,24 @@
   <Style Selector="Button.icon-btn.active">
     <Setter Property="Foreground" Value="{DynamicResource TimeBrush}" />
   </Style>
+  <Style Selector="Button.icon-btn.winter-new /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FrostBtnBgBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FrostBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.icon-btn.winter-new:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FrostBtnHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FrostHoverBorderBrush}" />
+  </Style>
+  <Style Selector="Button.icon-btn.winter-on /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource BedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FrostBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.icon-btn.winter-on:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource BedHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FrostHoverBorderBrush}" />
+  </Style>
   <Style Selector="Button.icon-btn.sq-34">
     <Setter Property="Width" Value="34" />
     <Setter Property="Height" Value="34" />

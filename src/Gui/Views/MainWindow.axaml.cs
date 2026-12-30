@@ -41,6 +41,11 @@ namespace DetectorQALab.Gui.Views
         private TrayIcon? _trayIcon;
         private bool _isDark = true;
         private bool _newYearMode = false;
+        private string _lastSeasonId = "";
+        private bool _winterIntroPlayed = false;
+        private bool _winterFlying = false;
+        private DispatcherTimer? _winterGlowTimer;
+        private DispatcherTimer? _winterFlyTimer;
         private bool _camPassVisible = false;
         private bool _suppressPrefsEvents = false;
         private string _activeTab = "stand";
@@ -126,6 +131,8 @@ namespace DetectorQALab.Gui.Views
             CamChevHost.Content = Icons.MakeRes("chevron_down", 14, "DimBrush", false, 2);
             BtnCustomMedia.Content = Icons.MakeRes("folder", 18, "DimBrush", false, 1.75);
             BtnSettings.Content = Icons.MakeRes("settings", 18, "DimBrush", false, 1.75);
+            WinterHintIconHost.Content = Icons.MakeRes("snowflake", 17, "InfoFgBrush", false, 1.9);
+            BtnWinterHintClose.Content = Icons.MakeRes("x", 13, "DimBrush", false, 2);
             BtnSaveCam.Content = Icons.MakeRes("save", 15, "FgBrush", false, 1.85);
             BtnDelCam.Content = Icons.MakeRes("trash", 15, "FgBrush", false, 1.85);
             SetCamPassVisible(false);
@@ -216,7 +223,11 @@ namespace DetectorQALab.Gui.Views
 
             BtnCustomMedia.Click += async (_, __) => await OpenCustomFilesAsync("custom-add-variant", "");
             BtnSettings.Click += async (_, __) => await OpenSettingsAsync();
-            BtnQuickTheme.Click += (_, __) => ApplyTheme(_isDark ? "light" : "dark", true);
+            BtnQuickWinter.Click += (_, __) => OnQuickWinterClick();
+            WinterHintBackdrop.PointerPressed += (_, __) => DismissWinterHint(true);
+            BtnWinterHintClose.Click += (_, __) => DismissWinterHint(true);
+            BtnWinterHintLater.Click += (_, __) => DismissWinterHint(true);
+            BtnWinterHintEnable.Click += (_, __) => AcceptWinterThemeWithFlight();
             BtnOpenStand.Click += (_, __) => OpenOrFocusStandWindow();
 
             ChkAutoOpenStand.IsCheckedChanged += (_, __) =>
@@ -293,6 +304,310 @@ namespace DetectorQALab.Gui.Views
             return m == 12 || m == 1;
         }
 
+        public static string GetWinterSeasonId()
+        {
+            DateTime now = DateTime.Now;
+            if (now.Month == 12) return now.Year + "-12";
+            if (now.Month == 1) return (now.Year - 1) + "-12";
+            return "";
+        }
+
+        private bool IsWinterHintUnseen()
+        {
+            string sid = GetWinterSeasonId();
+            if (string.IsNullOrEmpty(sid)) return false;
+            return !string.Equals(_config.SnowHintSeenSeason ?? "", sid, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void UpdateWinterButtonState()
+        {
+            if (_winterFlying) return;
+            bool showBannerIcon = IsWinterSeason() && !_newYearMode && IsWinterHintUnseen();
+            WinterBtnHost.Opacity = 1.0;
+            WinterBtnHost.IsHitTestVisible = true;
+            WinterBtnHost.IsVisible = showBannerIcon;
+            WinterNewDot.IsVisible = showBannerIcon;
+            BtnQuickWinter.Classes.Set("winter-on", false);
+            BtnQuickWinter.Classes.Set("winter-new", showBannerIcon);
+            if (!showBannerIcon)
+            {
+                SetWinterHintVisible(false);
+                return;
+            }
+
+            BtnQuickWinter.Content = Icons.MakeRes("snowflake", 18, "InfoFgBrush", false, 1.85);
+            ToolTip.SetTip(BtnQuickWinter, "Открылась снежная тема (декабрь – январь)");
+        }
+
+        private void SetWinterHintVisible(bool open)
+        {
+            if (open) ToggleCamPopover(false);
+            WinterHintPanel.IsVisible = open;
+            WinterHintBackdrop.IsVisible = open;
+        }
+
+        private void MarkWinterHintSeen()
+        {
+            string sid = GetWinterSeasonId();
+            if (string.IsNullOrEmpty(sid)) return;
+            if (string.Equals(_config.SnowHintSeenSeason ?? "", sid, StringComparison.OrdinalIgnoreCase)) return;
+            _config.SnowHintSeenSeason = sid;
+            _ = _api.SaveUiPrefsAsync(snowHintSeenSeason: sid);
+        }
+
+        private void DismissWinterHint(bool markSeen)
+        {
+            SetWinterHintVisible(false);
+            if (markSeen) MarkWinterHintSeen();
+            UpdateWinterButtonState();
+        }
+
+        private void OnQuickWinterClick()
+        {
+            if (!IsWinterSeason()) return;
+            if (!WinterHintPanel.IsVisible)
+            {
+                SetWinterHintVisible(true);
+            }
+            else
+            {
+                AcceptWinterThemeWithFlight();
+            }
+        }
+
+        private void PlayWinterIntroGlow()
+        {
+            if (!WinterBtnHost.IsVisible) return;
+            _winterGlowTimer?.Stop();
+            _winterGlowTimer = null;
+
+            WinterGlowHalo.IsVisible = true;
+            WinterGlowHalo.Opacity = 0;
+
+            Control? snowCtrl = BtnQuickWinter.Content as Control;
+            if (snowCtrl != null) snowCtrl.RenderTransformOrigin = RelativePoint.Center;
+
+            Stopwatch sw = Stopwatch.StartNew();
+            const double durationMs = 1750.0;
+
+            _winterGlowTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+            _winterGlowTimer.Tick += (_, __) =>
+            {
+                if (_isShuttingDown || !WinterBtnHost.IsVisible)
+                {
+                    _winterGlowTimer?.Stop();
+                    WinterGlowHalo.IsVisible = false;
+                    WinterGlowHalo.Opacity = 0;
+                    if (snowCtrl != null) snowCtrl.RenderTransform = null;
+                    return;
+                }
+
+                double p = sw.Elapsed.TotalMilliseconds / durationMs;
+                if (p >= 1.0)
+                {
+                    _winterGlowTimer?.Stop();
+                    WinterGlowHalo.IsVisible = false;
+                    WinterGlowHalo.Opacity = 0;
+                    WinterGlowHalo.RenderTransform = null;
+                    if (snowCtrl != null) snowCtrl.RenderTransform = null;
+                    return;
+                }
+
+                double haloAlpha;
+                if (p < 0.32)
+                {
+                    double u = p / 0.32;
+                    haloAlpha = 0.92 * (1.0 - Math.Pow(1.0 - u, 3));
+                }
+                else if (p < 0.50)
+                {
+                    double u = (p - 0.32) / 0.18;
+                    haloAlpha = 0.92 - 0.10 * u;
+                }
+                else
+                {
+                    double u = (p - 0.50) / 0.50;
+                    double ease = u * u * (3.0 - 2.0 * u);
+                    haloAlpha = 0.82 * (1.0 - ease);
+                }
+
+                double wave = Math.Sin(p * Math.PI);
+                double haloScale = 0.92 + 0.34 * wave;
+                WinterGlowHalo.Opacity = Math.Max(0.0, Math.Min(1.0, haloAlpha));
+                WinterGlowHalo.RenderTransform = new ScaleTransform(haloScale, haloScale);
+
+                if (snowCtrl != null)
+                {
+                    double icoScale = 1.0 + 0.17 * wave;
+                    double icoAngle = 42.0 * wave;
+                    TransformGroup tg = new TransformGroup();
+                    tg.Children.Add(new ScaleTransform(icoScale, icoScale));
+                    tg.Children.Add(new RotateTransform(icoAngle));
+                    snowCtrl.RenderTransform = tg;
+                }
+            };
+            _winterGlowTimer.Start();
+        }
+
+        private void AcceptWinterThemeWithFlight()
+        {
+            Point? startPt = WinterBtnHost.IsVisible
+                ? BtnQuickWinter.TranslatePoint(new Point(BtnQuickWinter.Bounds.Width / 2.0, BtnQuickWinter.Bounds.Height / 2.0), RootOverlayHost)
+                : null;
+            Point? endPt = BtnSettings.TranslatePoint(new Point(BtnSettings.Bounds.Width / 2.0, BtnSettings.Bounds.Height / 2.0), RootOverlayHost);
+
+            _winterGlowTimer?.Stop();
+            WinterGlowHalo.IsVisible = false;
+            WinterGlowHalo.Opacity = 0;
+
+            bool canFly = startPt.HasValue && endPt.HasValue;
+            if (canFly)
+            {
+                // Hold the button's slot invisible during the flight so BtnSettings stays stationary
+                _winterFlying = true;
+                WinterBtnHost.Opacity = 0.0;
+                WinterBtnHost.IsHitTestVisible = false;
+                WinterNewDot.IsVisible = false;
+            }
+
+            SetWinterHintVisible(false);
+            MarkWinterHintSeen();
+            ApplyNewYearMode(true, true);
+
+            if (canFly)
+            {
+                PlayFlyIntoSettings(startPt!.Value, endPt!.Value);
+            }
+            else
+            {
+                UpdateWinterButtonState();
+            }
+        }
+
+        private void PlayFlyIntoSettings(Point start, Point end)
+        {
+            _winterFlyTimer?.Stop();
+            _winterFlyTimer = null;
+
+            FlyingSnowOverlay.Begin(start, !_isDark);
+
+            SettingsAbsorbHalo.IsVisible = false;
+            SettingsAbsorbHalo.Opacity = 0;
+            Control? gearCtrl = BtnSettings.Content as Control;
+            if (gearCtrl != null) gearCtrl.RenderTransformOrigin = RelativePoint.Center;
+
+            // Graceful swooping arc right from snowflake slot into stationary Settings gear
+            Point p0 = start;
+            Point p1 = new Point(start.X + 10.0, Math.Max(14.0, start.Y - 30.0));
+            Point p2 = new Point(end.X + 4.0, Math.Max(14.0, end.Y - 32.0));
+            Point p3 = end;
+
+            const double flyMs = 560.0;
+            const double landStartMs = 470.0;
+            const double totalMs = 920.0;
+            bool collapsedSlot = false;
+
+            Stopwatch sw = Stopwatch.StartNew();
+            _winterFlyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+            _winterFlyTimer.Tick += (_, __) =>
+            {
+                if (_isShuttingDown)
+                {
+                    _winterFlyTimer?.Stop();
+                    FlyingSnowOverlay.Stop();
+                    return;
+                }
+
+                double elapsed = sw.Elapsed.TotalMilliseconds;
+                if (elapsed >= totalMs)
+                {
+                    _winterFlyTimer?.Stop();
+                    _winterFlying = false;
+                    FlyingSnowOverlay.Stop();
+                    SettingsAbsorbHalo.IsVisible = false;
+                    SettingsAbsorbHalo.Opacity = 0;
+                    SettingsAbsorbHalo.RenderTransform = null;
+                    if (gearCtrl != null) gearCtrl.RenderTransform = null;
+                    UpdateWinterButtonState();
+                    return;
+                }
+
+                if (elapsed <= flyMs)
+                {
+                    double u = elapsed / flyMs;
+                    double t = u < 0.5 ? (2.0 * u * u) : (1.0 - Math.Pow(-2.0 * u + 2.0, 2) / 2.0);
+                    double inv = 1.0 - t;
+
+                    double x = inv * inv * inv * p0.X + 3 * inv * inv * t * p1.X + 3 * inv * t * t * p2.X + t * t * t * p3.X;
+                    double y = inv * inv * inv * p0.Y + 3 * inv * inv * t * p1.Y + 3 * inv * t * t * p2.Y + t * t * t * p3.Y;
+
+                    double scale = t < 0.28 ? (1.08 + 0.16 * (t / 0.28)) : (1.24 - 0.86 * ((t - 0.28) / 0.72));
+                    double angle = 220.0 * t;
+                    double alpha = t < 0.78 ? 1.0 : Math.Max(0.0, 1.0 - (t - 0.78) / 0.22);
+
+                    FlyingSnowOverlay.UpdateFrame(new Point(x, y), scale, angle, alpha);
+                }
+                else
+                {
+                    FlyingSnowOverlay.Stop();
+                }
+
+                if (elapsed >= landStartMs)
+                {
+                    double lu = Math.Min(1.0, (elapsed - landStartMs) / (totalMs - landStartMs));
+                    double lWave = Math.Sin(lu * Math.PI);
+                    SettingsAbsorbHalo.IsVisible = true;
+                    SettingsAbsorbHalo.Opacity = 0.88 * lWave;
+                    double hs = 0.92 + 0.30 * lWave;
+                    SettingsAbsorbHalo.RenderTransform = new ScaleTransform(hs, hs);
+
+                    if (gearCtrl != null)
+                    {
+                        double gs = 1.0 + 0.16 * lWave;
+                        double ga = -52.0 * lWave;
+                        TransformGroup gtg = new TransformGroup();
+                        gtg.Children.Add(new ScaleTransform(gs, gs));
+                        gtg.Children.Add(new RotateTransform(ga));
+                        gearCtrl.RenderTransform = gtg;
+                    }
+                    if (!collapsedSlot && elapsed >= flyMs + 280.0)
+                    {
+                        collapsedSlot = true;
+                        WinterBtnHost.IsVisible = false;
+                        WinterBtnHost.Opacity = 1.0;
+                        WinterBtnHost.IsHitTestVisible = true;
+                    }
+                }
+            };
+            _winterFlyTimer.Start();
+        }
+
+        private void CheckSeasonRollover(bool showPromptIfUnseen)
+        {
+            string curSeason = GetWinterSeasonId();
+            bool seasonChanged = !string.Equals(_lastSeasonId, curSeason, StringComparison.OrdinalIgnoreCase);
+            _lastSeasonId = curSeason;
+
+            if (string.IsNullOrEmpty(curSeason))
+            {
+                _winterIntroPlayed = false;
+                if (_newYearMode) ApplyNewYearMode(false, false);
+                UpdateWinterButtonState();
+                return;
+            }
+
+            UpdateWinterButtonState();
+            if ((showPromptIfUnseen || seasonChanged) && !_newYearMode && IsWinterHintUnseen())
+            {
+                SetWinterHintVisible(true);
+                if (seasonChanged || !_winterIntroPlayed)
+                {
+                    _winterIntroPlayed = true;
+                    PlayWinterIntroGlow();
+                }
+            }
+        }
+
         private void ApplyTheme(string theme, bool persist)
         {
             _isDark = !string.Equals(theme, "light", StringComparison.OrdinalIgnoreCase);
@@ -300,8 +615,6 @@ namespace DetectorQALab.Gui.Views
             {
                 Application.Current.RequestedThemeVariant = _isDark ? ThemeVariant.Dark : ThemeVariant.Light;
             }
-            BtnQuickTheme.Content = Icons.MakeRes(_isDark ? "sun" : "moon", 18, "DimBrush", false, 1.75);
-            ToolTip.SetTip(BtnQuickTheme, _isDark ? "Светлая тема" : "Тёмная тема");
             Win32Dwm.ApplyWindowTheme(this, _isDark);
             SnowOverlay.SetActive(_newYearMode, !_isDark);
             ConsoleSnowRoof.SetActive(_newYearMode, !_isDark);
@@ -328,10 +641,16 @@ namespace DetectorQALab.Gui.Views
             catch { }
             SnowOverlay.SetActive(effective, !_isDark);
             ConsoleSnowRoof.SetActive(effective, !_isDark);
+            if (effective)
+            {
+                SetWinterHintVisible(false);
+                if (persist) MarkWinterHintSeen();
+            }
+            UpdateWinterButtonState();
             if (persist)
             {
                 _config.NewYearMode = effective;
-                _ = _api.SaveUiPrefsAsync(newYearMode: effective);
+                _ = _api.SaveUiPrefsAsync(newYearMode: effective, snowHintSeenSeason: effective ? GetWinterSeasonId() : null);
             }
         }
 
@@ -345,6 +664,7 @@ namespace DetectorQALab.Gui.Views
 
         private void ToggleCamPopover(bool open)
         {
+            if (open && WinterHintPanel.IsVisible) SetWinterHintVisible(false);
             CamPopoverPanel.IsVisible = open;
             CamPopoverBackdrop.IsVisible = open;
             if (!open) SetCamPassVisible(false);
@@ -352,6 +672,12 @@ namespace DetectorQALab.Gui.Views
 
         private void OnMainKeyDown(object? sender, KeyEventArgs e)
         {
+            if (e.Key == Key.Escape && WinterHintPanel.IsVisible)
+            {
+                DismissWinterHint(true);
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Escape && CamPopoverPanel.IsVisible)
             {
                 ToggleCamPopover(false);
@@ -396,6 +722,7 @@ namespace DetectorQALab.Gui.Views
 
                 ApplyTheme(_config.Theme ?? "dark", false);
                 ApplyNewYearMode(_config.NewYearMode, false);
+                CheckSeasonRollover(true);
 
                 RenderCameraProfiles();
                 ApplyStatus(stTask.Result);
@@ -456,6 +783,7 @@ namespace DetectorQALab.Gui.Views
             _logsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             _logsTimer.Tick += (_, __) =>
             {
+                CheckSeasonRollover(false);
                 if (_activeTab == "logs" && ChkLogAutoRefresh.IsChecked == true)
                 {
                     _ = LoadLogsAsync();
@@ -744,8 +1072,12 @@ namespace DetectorQALab.Gui.Views
                 _newYearMode,
                 IsWinterSeason(),
                 t => ApplyTheme(t, false),
-                ny => ApplyNewYearMode(ny, false),
-                cfg => { _config = cfg; },
+                ny =>
+                {
+                    if (ny) MarkWinterHintSeen();
+                    ApplyNewYearMode(ny, false);
+                },
+                cfg => { _config = cfg; UpdateWinterButtonState(); },
                 (list, _) => { _config.Cameras = list; RenderCameraProfiles(); },
                 (msg, type) => Toast(msg, type)
             );
@@ -827,6 +1159,8 @@ namespace DetectorQALab.Gui.Views
             _isShuttingDown = true;
             _logsTimer?.Stop();
             _fallbackPollTimer?.Stop();
+            _winterGlowTimer?.Stop();
+            _winterFlyTimer?.Stop();
             try { _cts.Cancel(); } catch { }
             try { _standWindow?.ForceDispose(); } catch { }
             _standWindow = null;

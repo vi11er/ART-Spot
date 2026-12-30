@@ -22,7 +22,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/styles.css?v=12" />
+  <link rel="stylesheet" href="/styles.css?v=15" />
 </head>
 <body>
 <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
@@ -160,15 +160,44 @@
         </svg>
       </button>
 
-      <button id="btnQuickTheme" type="button" class="icon-btn" data-tip="Светлая тема" data-tip-pos="down" data-tip-align="right" aria-label="Переключить тему">
-        <svg class="theme-ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-        </svg>
-        <svg class="theme-ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
-      </button>
+      <div id="winterBtnWrap" class="winter-btn-wrap" style="display:none;">
+        <button id="btnQuickWinter" type="button" class="icon-btn" data-tip="Открылась снежная тема" data-tip-pos="down" data-tip-align="right" aria-label="Открылась снежная тема">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <line x1="12" y1="2" x2="12" y2="22"></line>
+            <path d="M20 16l-4-4 4-4"></path>
+            <path d="M4 8l4 4-4 4"></path>
+            <path d="M16 4l-4 4-4-4"></path>
+            <path d="M8 20l4-4 4 4"></path>
+          </svg>
+          <span id="winterNewDot" class="winter-new-dot" style="display:none;" aria-hidden="true"></span>
+        </button>
+
+        <div id="winterHintPopover" class="winter-hint-popover" role="dialog" aria-label="Открылась снежная тема">
+          <div class="winter-hint-head">
+            <span class="winter-hint-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <line x1="12" y1="2" x2="12" y2="22"></line>
+                <path d="M20 16l-4-4 4-4"></path>
+                <path d="M4 8l4 4-4 4"></path>
+                <path d="M16 4l-4 4-4-4"></path>
+                <path d="M8 20l4-4 4 4"></path>
+              </svg>
+            </span>
+            <div class="winter-hint-titles">
+              <strong>Открылась снежная тема</strong>
+              <span>Доступно в декабре и январе</span>
+            </div>
+            <button id="btnWinterHintClose" type="button" class="icon-btn winter-hint-close" aria-label="Закрыть">×</button>
+          </div>
+          <p class="winter-hint-body">Лёгкий снег, зимний логотип и деликатный морозный иней. Включить или выключить можно в любой момент в Настройках.</p>
+          <div class="winter-hint-actions">
+            <button id="btnWinterHintEnable" type="button" class="btn btn-primary btn-sm">Включить снежную тему</button>
+            <button id="btnWinterHintLater" type="button" class="btn btn-sm">Не сейчас</button>
+          </div>
+        </div>
+      </div>
 
       <button id="btnOpenStand2" type="button" class="btn btn-primary header-cta">Окно стенда</button>
     </div>
@@ -964,6 +993,6 @@
 
 <div id="toastWrap" class="toast-wrap"></div>
 
-<script src="/app.js?v=13"></script>
+<script src="/app.js?v=16"></script>
 </body>
 </html>

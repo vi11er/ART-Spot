@@ -92,8 +92,29 @@
             </Button>
 
             <Button x:Name="BtnCustomMedia" Classes="icon-btn" ToolTip.Tip="Свои файлы и детекторы" />
-            <Button x:Name="BtnSettings" Classes="icon-btn" ToolTip.Tip="Настройки" />
-            <Button x:Name="BtnQuickTheme" Classes="icon-btn" ToolTip.Tip="Светлая тема" />
+            <Grid x:Name="SettingsBtnHost" Width="36" Height="36" ClipToBounds="False">
+              <Border x:Name="SettingsAbsorbHalo" IsVisible="False" CornerRadius="11"
+                      Background="{DynamicResource InfoBgBrush}"
+                      BorderBrush="{DynamicResource InfoFgBrush}" BorderThickness="1.5"
+                      Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False" />
+              <Button x:Name="BtnSettings" Classes="icon-btn" ToolTip.Tip="Настройки" />
+            </Grid>
+            <Grid x:Name="WinterBtnHost" IsVisible="False" Width="36" Height="36" ClipToBounds="False">
+              <Border x:Name="WinterGlowHalo" IsVisible="False" CornerRadius="12"
+                      Background="{DynamicResource InfoBgBrush}"
+                      BorderBrush="{DynamicResource InfoFgBrush}" BorderThickness="1.5"
+                      Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                <Border.Effect>
+                  <DropShadowEffect BlurRadius="16" OffsetY="0" Color="#9993B0DF" />
+                </Border.Effect>
+              </Border>
+              <Button x:Name="BtnQuickWinter" Classes="icon-btn" ToolTip.Tip="Открылась снежная тема" />
+              <Ellipse x:Name="WinterNewDot" IsVisible="False" Width="8" Height="8"
+                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,3,0"
+                       Fill="{DynamicResource InfoFgBrush}"
+                       Stroke="{DynamicResource PanelBrush}" StrokeThickness="1.5"
+                       IsHitTestVisible="False" />
+            </Grid>
             <Button x:Name="BtnOpenStand" Classes="btn btn-primary" Padding="16,0" Content="Окно стенда" />
           </StackPanel>
         </Grid>
@@ -616,6 +637,51 @@
         </StackPanel>
       </StackPanel>
     </Border>
+
+    <!-- DECEMBER SNOW THEME DISCOVERY POPOVER -->
+    <Border x:Name="WinterHintBackdrop" Background="Transparent" IsVisible="False" />
+    <Border x:Name="WinterHintPanel" IsVisible="False"
+            HorizontalAlignment="Right" VerticalAlignment="Top"
+            Margin="0,100,148,0" Width="336"
+            Background="{DynamicResource PanelBrush}"
+            BorderBrush="{DynamicResource FrostBorderBrush}"
+            BorderThickness="1" CornerRadius="14" Padding="15">
+      <Border.Effect>
+        <DropShadowEffect BlurRadius="28" OffsetY="12" Color="#66000000" />
+      </Border.Effect>
+      <StackPanel Spacing="11">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Width="32" Height="32" CornerRadius="9"
+                  Background="{DynamicResource FrostBtnBgBrush}"
+                  BorderBrush="{DynamicResource FrostBorderBrush}" BorderThickness="1"
+                  VerticalAlignment="Center">
+            <ContentControl x:Name="WinterHintIconHost" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center" Spacing="1">
+            <TextBlock Text="Открылась снежная тема" FontSize="13.5" FontWeight="Bold"
+                       Foreground="{DynamicResource FgBrush}" />
+            <TextBlock Text="Доступно в декабре и январе" FontSize="11" FontWeight="SemiBold"
+                       Foreground="{DynamicResource InfoFgBrush}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <Button x:Name="BtnWinterHintClose" Grid.Column="2" Classes="icon-btn"
+                  Width="26" Height="26" CornerRadius="7" VerticalAlignment="Top"
+                  ToolTip.Tip="Закрыть" />
+        </Grid>
+
+        <TextBlock Text="Лёгкий снег, зимний логотип и деликатный морозный иней. Включить или выключить можно в любой момент в Настройках."
+                   FontSize="12.5" Classes="dim" TextWrapping="Wrap" LineHeight="18" />
+
+        <Grid ColumnDefinitions="*,Auto">
+          <Button x:Name="BtnWinterHintEnable" Grid.Column="0" Classes="btn btn-primary btn-sm"
+                  HorizontalAlignment="Stretch" Margin="0,0,8,0" Content="Включить снежную тему" />
+          <Button x:Name="BtnWinterHintLater" Grid.Column="1" Classes="btn btn-sm"
+                  Content="Не сейчас" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- FLYING SNOWFLAKE OVERLAY (FLIES INTO SETTINGS ON ACCEPT) -->
+    <controls:FlyingSnowflakeControl x:Name="FlyingSnowOverlay" IsVisible="False" />
 
     <!-- NEW YEAR SNOW OVERLAY -->
     <controls:SnowOverlayControl x:Name="SnowOverlay" IsVisible="False" />

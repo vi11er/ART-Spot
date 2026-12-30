@@ -244,7 +244,7 @@ namespace DetectorQALab
             }
         }
 
-        public void UpdateUiPrefs(string theme, bool? newYearMode, bool? autoOpenStand)
+        public void UpdateUiPrefs(string theme, bool? newYearMode, bool? autoOpenStand, string snowHintSeenSeason = null)
         {
             lock (_lock)
             {
@@ -259,6 +259,10 @@ namespace DetectorQALab
                 if (autoOpenStand.HasValue)
                 {
                     _config.AutoOpenStand = autoOpenStand.Value;
+                }
+                if (snowHintSeenSeason != null)
+                {
+                    _config.SnowHintSeenSeason = snowHintSeenSeason.Trim();
                 }
                 SaveInternal();
             }

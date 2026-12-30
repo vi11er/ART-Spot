@@ -519,10 +519,6 @@ summary:focus-visible {
   filter: brightness(1.08);
 }
 
-/* Theme Icon Toggle Visibility */
-html[data-theme="dark"] .theme-ico-moon { display: none; }
-html[data-theme="light"] .theme-ico-sun { display: none; }
-
 /* Minimal Tooltips */
 [data-tip] { position: relative; }
 [data-tip]::after {
@@ -1829,6 +1825,163 @@ html[data-newyear="1"][data-theme="light"] .console-snow-roof path {
   fill: #c4d2e2;
   stroke: rgba(134, 158, 188, 0.78);
   stroke-width: 1;
+}
+
+/* December Snowflake Header Button & Discovery Popover */
+.winter-btn-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+#btnQuickWinter {
+  position: relative;
+}
+#btnQuickWinter.winter-new {
+  background: linear-gradient(180deg, rgba(186, 230, 253, 0.16), rgba(186, 230, 253, 0.04)), var(--chip);
+  border: 1px solid rgba(147, 176, 223, 0.45);
+  color: var(--info-fg);
+}
+#btnQuickWinter.winter-intro {
+  animation: winterIntroGlow 1.75s ease-in-out 1 forwards;
+}
+#btnQuickWinter.winter-intro svg {
+  animation: winterIntroSpin 1.75s ease-in-out 1 forwards;
+}
+@keyframes winterIntroGlow {
+  0% { box-shadow: 0 0 0 0 rgba(147, 176, 223, 0); }
+  32% { box-shadow: 0 0 18px 5px rgba(147, 176, 223, 0.72), inset 0 0 10px rgba(224, 242, 254, 0.42); }
+  52% { box-shadow: 0 0 14px 3px rgba(147, 176, 223, 0.56); }
+  100% { box-shadow: 0 0 0 0 rgba(147, 176, 223, 0); }
+}
+@keyframes winterIntroSpin {
+  0% { transform: scale(0.95) rotate(0deg); }
+  45% { transform: scale(1.18) rotate(42deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.flying-snowflake-badge {
+  position: fixed;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--info-bg);
+  color: var(--info-fg);
+  border: 1.5px solid var(--info-fg);
+  box-shadow: 0 0 14px rgba(147, 176, 223, 0.65);
+  pointer-events: none;
+  z-index: 950;
+}
+#btnSettings.settings-absorb {
+  animation: settingsAbsorbRing 0.48s ease-out 1 forwards;
+}
+#btnSettings.settings-absorb svg {
+  animation: settingsAbsorbGear 0.48s ease-out 1 forwards;
+}
+@keyframes settingsAbsorbRing {
+  0% { box-shadow: 0 0 0 0 rgba(147, 176, 223, 0); background: var(--info-bg); color: var(--info-fg); }
+  45% { box-shadow: 0 0 16px 5px rgba(147, 176, 223, 0.65); background: var(--info-bg); color: var(--info-fg); }
+  100% { box-shadow: 0 0 0 0 rgba(147, 176, 223, 0); }
+}
+@keyframes settingsAbsorbGear {
+  0% { transform: scale(1) rotate(0deg); }
+  45% { transform: scale(1.16) rotate(-52deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+#btnQuickWinter.winter-on {
+  background: var(--bed);
+  border: 1px solid rgba(147, 176, 223, 0.42);
+  color: var(--info-fg);
+}
+html[data-theme="light"] #btnQuickWinter.winter-new,
+html[data-theme="light"] #btnQuickWinter.winter-on {
+  border-color: rgba(43, 78, 135, 0.35);
+}
+.winter-new-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--info-fg);
+  border: 1.5px solid var(--panel);
+  pointer-events: none;
+}
+.winter-hint-popover {
+  display: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 336px;
+  background: var(--panel);
+  border: 1px solid rgba(147, 176, 223, 0.45);
+  border-radius: var(--radius-panel);
+  padding: 15px;
+  box-shadow: var(--popover-shadow);
+  flex-direction: column;
+  gap: 11px;
+  z-index: 210;
+  animation: popIn 0.14s ease-out;
+}
+html[data-theme="light"] .winter-hint-popover {
+  border-color: rgba(43, 78, 135, 0.35);
+}
+.winter-hint-popover.open {
+  display: flex;
+}
+.winter-hint-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.winter-hint-ico {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--info-bg);
+  color: var(--info-fg);
+  border: 1px solid rgba(147, 176, 223, 0.35);
+}
+.winter-hint-titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.winter-hint-titles strong {
+  font-size: 13.5px;
+  color: var(--fg);
+}
+.winter-hint-titles span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--info-fg);
+}
+.winter-hint-close {
+  width: 26px;
+  height: 26px;
+  font-size: 17px;
+  line-height: 1;
+}
+.winter-hint-body {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--dim);
+}
+.winter-hint-actions {
+  display: flex;
+  gap: 8px;
+}
+.winter-hint-actions .btn-primary {
+  flex: 1;
 }
 
 /* Custom Files & Detectors Modal */

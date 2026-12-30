@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{B4E2D9A1-6C7F-4D88-9F3B-4A7C2E1D8091}
 AppName=ART Spot
-AppVersion=3.1.0
+AppVersion=3.1.1
 AppPublisher=ART Spot
 DefaultDirName={autopf}\ART Spot
 DefaultGroupName=ART Spot

@@ -9,7 +9,7 @@
 ![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?style=flat-square&logo=windows)
 ![Stack](https://img.shields.io/badge/.NET%208-Avalonia%20UI%2011-724BCB?style=flat-square)
 ![Media](https://img.shields.io/badge/Video-LibVLC%20(built--in)-F08200?style=flat-square)
-![Release](https://img.shields.io/badge/Release-v3.1.0-2EA043?style=flat-square)
+![Release](https://img.shields.io/badge/Release-v3.1.1-2EA043?style=flat-square)
 
 Единый C#-бэкенд и **три одновременных интерфейса**: нативный **GUI**, браузерный **WEB UI** (с LAN-доступом для команды) и консольный **TUI**.<br/>
 Python, Node.js и WebView2 не требуются.
@@ -21,7 +21,7 @@ Python, Node.js и WebView2 не требуются.
 ## Быстрая установка
 
 ### Готовый установщик (рекомендуется)
-Скачайте **`ART_Spot_Setup.exe`** из раздела [**Releases → v3.1.0**](https://github.com/vi11er/ART-Spot/releases/tag/v3.1.0).
+Скачайте **`ART_Spot_Setup.exe`** из раздела [**Releases → v3.1.1**](https://github.com/vi11er/ART-Spot/releases/tag/v3.1.1).
 
 Установщик ставит приложение в профиль пользователя **без прав администратора** и создаёт ярлыки запуска (`ART Spot`, `ART Spot — TUI`, `ART Spot — WEB`). Все видео, фото, звуки, `.NET 8 runtime` и `LibVLC` уже встроены.
 

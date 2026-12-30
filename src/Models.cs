@@ -150,6 +150,7 @@ namespace DetectorQALab
         public Dictionary<string, string> FavoriteVariants { get; set; }
         public string Theme { get; set; }
         public bool NewYearMode { get; set; }
+        public string SnowHintSeenSeason { get; set; }
         public bool AutoOpenStand { get; set; }
 
         public AppConfig()
@@ -174,6 +175,7 @@ namespace DetectorQALab
             FavoriteVariants = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             Theme = "dark";
             NewYearMode = false;
+            SnowHintSeenSeason = "";
             AutoOpenStand = true;
         }
     }
